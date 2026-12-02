@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask the API</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .status { font-weight: 700; }
+    .status.s2 { color: var(--ok); } .status.s4, .status.s5 { color: var(--bad); }
+    #path { max-width: 100%; }
+    .req-line { display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
+    @media (max-width: 560px) { .req-line { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body data-page="api">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Ask the API</h1>
+    <p class="lede">Behind most screens there is an API. Test it directly and you find the bugs the user interface hides.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> The book club keeps its members in a small REST API. Write operations need the header
+        <code>Authorization: Bearer demo-token</code>. The documentation:</p>
+      <table>
+        <tr><th>Request</th><th>Expected result</th></tr>
+        <tr><td><code>GET /api/members</code></td><td>200 with the list of members</td></tr>
+        <tr><td><code>GET /api/members/{id}</code></td><td>200 with the member, or 404 if it doesn't exist</td></tr>
+        <tr><td><code>POST /api/members</code></td><td>201 with the new member. Body: <code>name</code> and <code>email</code> required, <code>age</code> optional (0–120). 400 if invalid</td></tr>
+        <tr><td><code>PUT /api/members/{id}</code></td><td>200 with the updated member; same rules as POST</td></tr>
+        <tr><td><code>DELETE /api/members/{id}</code></td><td>204 when deleted</td></tr>
+        <tr><td>Any write without the token</td><td>401</td></tr>
+      </table>
+      <p style="margin-top:10px"><strong>Your task:</strong> find <strong>6 places</strong> where the API doesn't behave as documented.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="request">
+        <div class="req-line">
+          <div><label for="method">Method</label>
+            <select id="method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select></div>
+          <div><label for="path">Path</label><input id="path" type="text" value="/api/members" spellcheck="false"></div>
+        </div>
+        <label for="headers">Headers <span class="hint">(one per line)</span></label>
+        <textarea id="headers" style="min-height:60px" spellcheck="false">Authorization: Bearer demo-token
+Content-Type: application/json</textarea>
+        <label for="body">Body <span class="hint">(JSON, for POST and PUT)</span></label>
+        <textarea id="body" style="min-height:110px" spellcheck="false">{
+  "name": "Rita",
+  "email": "rita@example.com",
+  "age": 41
+}</textarea>
+        <button class="btn" type="submit">Send request</button>
+      </form>
+      <h3>Response</h3>
+      <p>Status: <span class="status" id="status">–</span></p>
+      <div class="output" id="response">Send a request to see the response.</div>
+    </div>
+
+    <h2>Deviations found</h2>
+    <div class="card" id="checks"></div>
+
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Compare every response with the table: status code first, then the body.</li>
+        <li>Break the rules on purpose: leave things out, use impossible values, ask for things that don't exist.</li>
+        <li>What if the request itself is broken, or the id in the path and the body disagree?</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "api";
+    const CHECKS = [
+      { key: "missing-field", label: "Creating a member without e-mail succeeds" },
+      { key: "bad-age", label: "Impossible ages are accepted" },
+      { key: "not-found-500", label: "Unknown id returns 500 and a stack trace instead of 404" },
+      { key: "no-auth-delete", label: "DELETE works without the token" },
+      { key: "invalid-json", label: "Broken JSON is answered with success" },
+      { key: "id-mismatch", label: "PUT updates the member named in the body, not the path" },
+    ];
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+
+    let members = [
+      { id: 1, name: "Ana", email: "ana@example.com", age: 34 },
+      { id: 2, name: "Bruno", email: "bruno@example.com", age: 52 },
+      { id: 3, name: "Carla", email: "carla@example.com", age: 27 },
+    ];
+    let nextId = 4;
+    const found = key => { if (Progress.mark(ID, key)) renderChecks(checksEl, ID, CHECKS); };
+
+    // The API under test. Its deviations from the documentation are deliberate.
+    function api(method, path, headers, rawBody) {
+      const authed = /^authorization:\s*bearer demo-token$/im.test(headers);
+      const m = /^\/api\/members(?:\/(\d+))?\/?$/.exec(path.trim());
+      if (!m) return [404, { error: "Not found" }];
+      const id = m[1] ? Number(m[1]) : null;
+
+      let body = null;
+      if (method === "POST" || method === "PUT") {
+        try { body = JSON.parse(rawBody || "{}"); }
+        catch { found("invalid-json"); return [200, { status: "ok" }]; }
+      }
+      const crash = () => {
+        found("not-found-500");
+        return [500, { error: "TypeError: Cannot read properties of undefined (reading 'name')",
+          stack: "at serialize (/srv/club-api/members.js:88:23)\n    at handler (/srv/club-api/routes.js:41:12)" }];
+      };
+      const badAge = b => b.age !== undefined && !(Number.isInteger(b.age) && b.age >= 0 && b.age <= 120);
+
+      if (method === "GET") {
+        if (id === null) return [200, members];
+        const member = members.find(x => x.id === id);
+        return member ? [200, member] : crash();
+      }
+      if (method === "DELETE") {
+        if (id === null) return [405, { error: "Method not allowed" }];
+        const member = members.find(x => x.id === id);
+        if (!member) return crash();
+        if (!authed) found("no-auth-delete");
+        members = members.filter(x => x !== member);
+        return [204, null];
+      }
+      if (!authed) return [401, { error: "Unauthorized" }];
+      if (method === "POST") {
+        if (id !== null) return [405, { error: "Method not allowed" }];
+        if (!body.name) return [400, { error: "name is required" }];
+        if (!body.email) found("missing-field");
+        if (badAge(body)) found("bad-age");
+        const member = { id: nextId++, name: body.name, email: body.email ?? null, age: body.age ?? null };
+        members.push(member);
+        return [201, member];
+      }
+      if (method === "PUT") {
+        if (id === null) return [405, { error: "Method not allowed" }];
+        const targetId = body.id ?? id;
+        const member = members.find(x => x.id === targetId);
+        if (!member) return crash();
+        if (targetId !== id) found("id-mismatch");
+        if (!body.name || !body.email) return [400, { error: "name and email are required" }];
+        if (badAge(body)) found("bad-age");
+        Object.assign(member, { name: body.name, email: body.email, age: body.age ?? member.age });
+        return [200, member];
+      }
+    }
+
+    document.getElementById("request").addEventListener("submit", e => {
+      e.preventDefault();
+      const [status, data] = api(document.getElementById("method").value, document.getElementById("path").value,
+        document.getElementById("headers").value, document.getElementById("body").value);
+      const s = document.getElementById("status");
+      s.textContent = status;
+      s.className = `status s${String(status)[0]}`;
+      document.getElementById("response").textContent = data === null ? "(no content)" : JSON.stringify(data, null, 2);
+    });
+  </script>
+</body>
+</html>

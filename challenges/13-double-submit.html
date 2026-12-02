@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Click It Twice</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="double">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Click it twice</h1>
+    <p class="lede">Users are impatient, networks are slow, and the gap between "click" and "done" is where money goes missing.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> The book club sells tickets for its annual author talk at €12 each. Payment takes a couple
+        of seconds to process.</p>
+      <p><strong>Requirement:</strong> one purchase must charge the customer exactly once, for exactly what they confirmed.</p>
+      <p><strong>Your task:</strong> find <strong>3 ways</strong> to make the shop charge something the customer didn't intend.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="checkout" autocomplete="off">
+        <label for="qty">Tickets</label>
+        <input id="qty" type="number" min="1" max="10" value="1" style="max-width:120px">
+        <p class="hint" style="margin:6px 0 0">Total: <strong id="total">€12.00</strong></p>
+        <button class="btn" type="submit" id="pay">Pay now</button>
+        <span class="hint" id="processing" hidden>Processing payment…</span>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Card statement</h3>
+      <table><thead><tr><th>#</th><th>Tickets</th><th>Charged</th></tr></thead><tbody id="charges"><tr><td colspan="3" class="hint">No charges yet.</td></tr></tbody></table>
+    </div>
+
+    <h2>Unintended charges found</h2>
+    <div class="card" id="checks"></div>
+
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>What can you still do while "Processing payment…" is on screen?</li>
+        <li>Mouse and keyboard are two different ways to submit a form.</li>
+        <li>Does the shop charge for what you saw when you clicked, or for what is on screen when it finishes?</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "double";
+    const CHECKS = [
+      { key: "double-click", label: "A second click charges again" },
+      { key: "enter-resubmit", label: "Pressing Enter while processing charges again" },
+      { key: "changed-amount", label: "Changing the quantity during processing changes the charge" },
+    ];
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+    const qty = document.getElementById("qty");
+    const found = key => { if (Progress.mark(ID, key)) renderChecks(checksEl, ID, CHECKS); };
+    let inFlight = 0, charges = 0, lastEnter = 0;
+
+    qty.addEventListener("input", () => document.getElementById("total").textContent = `€${(Math.max(1, +qty.value || 1) * 12).toFixed(2)}`);
+    qty.addEventListener("keydown", e => { if (e.key === "Enter") lastEnter = Date.now(); });
+
+    // Production code under test: it neither blocks repeat submissions nor freezes the order it is paying for.
+    document.getElementById("checkout").addEventListener("submit", e => {
+      e.preventDefault();
+      const viaEnter = Date.now() - lastEnter < 300;
+      if (inFlight > 0) found(viaEnter ? "enter-resubmit" : "double-click");
+      const confirmed = +qty.value || 1;
+      inFlight++;
+      document.getElementById("processing").hidden = false;
+      setTimeout(() => {
+        const tickets = +qty.value || 1;   // read again at the end (bug)
+        if (tickets !== confirmed) found("changed-amount");
+        charges++;
+        const body = document.getElementById("charges");
+        if (charges === 1) body.innerHTML = "";
+        body.insertAdjacentHTML("beforeend", `<tr><td>${charges}</td><td>${tickets}</td><td>€${(tickets * 12).toFixed(2)}</td></tr>`);
+        inFlight--;
+        document.getElementById("processing").hidden = inFlight > 0;
+      }, 2500);
+    });
+  </script>
+</body>
+</html>

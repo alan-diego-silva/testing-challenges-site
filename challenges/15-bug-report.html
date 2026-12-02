@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Write It Up</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .frames { counter-reset: frame; list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .frames li { counter-increment: frame; background: var(--surface-2); border-radius: 8px; padding: 10px 12px 10px 44px; position: relative; }
+    .frames li::before { content: counter(frame); position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); color: var(--accent-text); font-size: .8rem; display: grid; place-items: center; font-weight: 700; }
+    .feedback li { margin-bottom: 4px; }
+  </style>
+</head>
+<body data-page="report">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Write it up</h1>
+    <p class="lede">Finding a bug is half the job. If nobody can reproduce it from your report, it won't get fixed.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> During an exploratory session on the book club app you noticed something odd and took notes.
+        A developer who wasn't there will read your report tomorrow morning.</p>
+      <p><strong>Your task:</strong> turn the notes into a bug report a developer can act on without asking you anything.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3 style="margin-top:0">Your session notes</h3>
+      <p class="hint" style="margin-top:0">14/03/2027 10:12 · Book club app v2.4.1 · Chrome 131 on Windows 11 · test account <code>test-user-07</code></p>
+      <ol class="frames">
+        <li>Logged in as test-user-07. Display name is "Ana O'Neill". Profile language: English.</li>
+        <li>Opened Profile → Preferences, changed Language to Português, clicked Save.</li>
+        <li>Green message: "Preferences saved". Menu now in Portuguese.</li>
+        <li>Reloaded the page (F5). Menu is back in English. Preferences show English again.</li>
+        <li>Tried again three times: same result every time.</li>
+        <li>Changed display name to "Ana ONeill" (no apostrophe), repeated steps 2–4: language stays Portuguese after reload.</li>
+        <li>Put the apostrophe back: the problem returns. Console shows a 500 error on <code>PUT /api/preferences</code> after Save.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <form id="report" autocomplete="off">
+        <label for="title">Title</label><input id="title" type="text" style="max-width:100%">
+        <label for="env">Environment</label><input id="env" type="text" style="max-width:100%">
+        <label for="steps">Steps to reproduce <span class="hint">(one step per line)</span></label><textarea id="steps" style="min-height:130px"></textarea>
+        <label for="expected">Expected result</label><textarea id="expected" style="min-height:60px"></textarea>
+        <label for="actual">Actual result</label><textarea id="actual" style="min-height:60px"></textarea>
+        <button class="btn" type="submit">Review my report</button>
+      </form>
+      <ul class="feedback" id="feedback" hidden></ul>
+    </div>
+
+    <h2>Report qualities</h2>
+    <div class="card" id="checks"></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "report";
+    const $ = id => document.getElementById(id).value;
+    const CHECKS = [
+      { key: "title", label: "Specific, concise title",
+        test: r => r.title.length >= 15 && r.title.length <= 100 && /language|idioma|portugu/i.test(r.title) && /sav|revert|reset|lost|english|reload|apostroph|persist/i.test(r.title),
+        tip: "Title: say what goes wrong and where, in under 100 characters (e.g. what happens to the language, and when)." },
+      { key: "env", label: "Environment with versions",
+        test: r => /chrome\s*1\d\d/i.test(r.env) && /2\.4\.1/.test(r.env),
+        tip: "Environment: include the browser with its version and the app version." },
+      { key: "steps", label: "Numbered steps from a known starting point",
+        test: r => r.steps.split("\n").filter(l => /^\s*(\d+[.)]|-|\*)\s+\S/.test(l)).length >= 3 && /log(ged)?\s*in|test-user-07|account/i.test(r.steps),
+        tip: "Steps: at least three numbered steps, starting from who is logged in." },
+      { key: "trigger", label: "Names the condition that triggers the bug",
+        test: r => /apostroph|o'neill|o’neill/i.test(r.steps + " " + r.title + " " + r.actual),
+        tip: "Trigger: what makes this bug happen for some users and not others? Your notes tell you." },
+      { key: "results", label: "Separate expected and actual results",
+        test: r => r.expected.trim().length > 10 && r.actual.trim().length > 10 && r.expected.trim().toLowerCase() !== r.actual.trim().toLowerCase(),
+        tip: "Results: describe what should happen and what actually happens, separately." },
+      { key: "evidence", label: "Technical evidence included",
+        test: r => /500|put\s*\/api\/preferences|console|server error/i.test(r.actual + " " + r.steps),
+        tip: "Evidence: you saw something in the console. Developers will want it." },
+    ];
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+
+    document.getElementById("report").addEventListener("submit", e => {
+      e.preventDefault();
+      const r = { title: $("title"), env: $("env"), steps: $("steps"), expected: $("expected"), actual: $("actual") };
+      const results = CHECKS.map(c => ({ c, ok: c.test(r) }));
+      results.filter(x => x.ok).forEach(x => Progress.mark(ID, x.c.key));
+      renderChecks(checksEl, ID, CHECKS);
+      const fb = document.getElementById("feedback");
+      fb.hidden = false;
+      fb.innerHTML = results.map(x => x.ok ? `<li style="color:var(--ok)">✓ ${x.c.label}</li>` : `<li>${escapeHtml(x.c.tip)}</li>`).join("");
+      Store.write("report-draft", r);
+    });
+    const draft = Store.read("report-draft", null);
+    if (draft) for (const k of Object.keys(draft)) document.getElementById(k).value = draft[k];
+  </script>
+</body>
+</html>

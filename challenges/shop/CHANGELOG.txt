@@ -1,0 +1,7 @@
+Corner Books changelog
+
+v0.3  New book grid
+v0.2  Contact e-mail in footer
+v0.1  First version. Admin panel password is still the default one!
+
+Secret code: QUIET-HARBOUR

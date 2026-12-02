@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lost in Time Zones</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="time">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Lost in time zones</h1>
+    <p class="lede">Dates and times look simple until people in different places need to meet. Then everything breaks.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> An online book club meets by video. The organiser in <strong>Lisbon</strong> enters the meeting
+        time in Lisbon time; the app shows it for members in New York, São Paulo and Mumbai.</p>
+      <p><strong>Your task:</strong> find <strong>5 problems</strong>. Some you trigger just by entering the right date and time;
+        for the others, flag the converted times that are wrong. You may check real times with any world clock.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="planner" autocomplete="off">
+        <div class="row">
+          <div><label for="date">Date <span class="hint">DD/MM/YYYY</span></label><input id="date" type="text" value="15/01/2027" style="max-width:160px"></div>
+          <div><label for="time">Time in Lisbon <span class="hint">HH:MM</span></label><input id="time" type="text" value="18:00" style="max-width:110px"></div>
+        </div>
+        <button class="btn" type="submit">Show for everyone</button>
+      </form>
+      <div class="msg" id="msg"></div>
+      <table style="margin-top:14px" id="result" hidden>
+        <thead><tr><th>Member in</th><th>The app says</th><th></th></tr></thead><tbody></tbody>
+      </table>
+    </div>
+
+    <h2>Problems found</h2>
+    <div class="card" id="checks"></div>
+
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Clocks change in spring and autumn, but not on the same day everywhere, and not in every country.</li>
+        <li>Not every time zone is a whole number of hours away.</li>
+        <li>A meeting in the evening in Lisbon may be on a different day somewhere else. And on the night the clocks change,
+          some local times happen twice, and some never happen at all.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "time";
+    const CHECKS = [
+      { key: "dst", label: "Daylight saving time is ignored" },
+      { key: "half-hour", label: "Mumbai's half-hour offset is rounded off" },
+      { key: "midnight", label: "The date doesn't change when the time crosses midnight" },
+      { key: "nonexistent", label: "Accepts a Lisbon time that never happens (clocks jump forward)" },
+      { key: "ambiguous", label: "Doesn't ask which one when a Lisbon time happens twice (clocks go back)" },
+    ];
+    // What the app believes: fixed offsets from Lisbon, all year round (the bug).
+    const CITIES = [
+      { name: "New York", zone: "America/New_York", fixed: -5 * 60 },
+      { name: "São Paulo", zone: "America/Sao_Paulo", fixed: -3 * 60 },
+      { name: "Mumbai", zone: "Asia/Kolkata", fixed: 5 * 60 },
+    ];
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    renderChecks(checksEl, ID, CHECKS);
+    const found = key => { const f = Progress.mark(ID, key); if (f) renderChecks(checksEl, ID, CHECKS); return f; };
+    const pad = n => String(n).padStart(2, "0");
+
+    // Wall-clock parts of an instant in a zone.
+    function partsIn(zone, ms) {
+      const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hourCycle: "h23",
+        year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+        .formatToParts(ms).map(x => [x.type, x.value]));
+      return { y: +p.year, m: +p.month, d: +p.day, h: +p.hour, mi: +p.minute };
+    }
+    // All instants whose Lisbon wall time equals the input (0 = doesn't exist, 2 = ambiguous).
+    function lisbonInstants(y, m, d, h, mi) {
+      const guess = Date.UTC(y, m - 1, d, h, mi);
+      return [-120, -60, 0].map(off => guess + off * 60000).filter(ms => {
+        const p = partsIn("Europe/Lisbon", ms);
+        return p.y === y && p.m === m && p.d === d && p.h === h && p.mi === mi;
+      });
+    }
+    const fmt = p => `${pad(p.d)}/${pad(p.m)}/${p.y} ${pad(p.h)}:${pad(p.mi)}`;
+
+    let rows = [];
+    document.getElementById("planner").addEventListener("submit", e => {
+      e.preventDefault();
+      const dm = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(document.getElementById("date").value.trim());
+      const tm = /^(\d{2}):(\d{2})$/.exec(document.getElementById("time").value.trim());
+      if (!dm || !tm) return showMsg(msg, "Use DD/MM/YYYY and HH:MM.", "bad");
+      const [d, m, y] = dm.slice(1).map(Number), [h, mi] = tm.slice(1).map(Number);
+      const check = new Date(Date.UTC(y, m - 1, d));
+      if (check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d || h > 23 || mi > 59) return showMsg(msg, "That date or time doesn't exist on any calendar.", "bad");
+
+      const instants = lisbonInstants(y, m, d, h, mi);
+      msg.className = "msg";
+      if (instants.length === 0 && found("nonexistent")) showMsg(msg, "Problem found: in Lisbon, this time never happens on this day, yet the app accepted it.", "ok");
+      if (instants.length === 2 && found("ambiguous")) showMsg(msg, "Problem found: this Lisbon time happens twice on this day, and the app didn't ask which one.", "ok");
+
+      // App's (buggy) answer: same date, shift by the fixed offset, wrap within 24 hours.
+      const real = instants[0] ?? Date.UTC(y, m - 1, d, h - 1, mi);
+      rows = CITIES.map(c => {
+        const minutes = ((h * 60 + mi + c.fixed) % 1440 + 1440) % 1440;
+        const app = { y, m, d, h: Math.floor(minutes / 60), mi: minutes % 60 };
+        const truth = partsIn(c.zone, real);
+        const lp = partsIn("Europe/Lisbon", real);
+        const lisbonOffset = (Date.UTC(lp.y, lp.m - 1, lp.d, lp.h, lp.mi) - real) / 60000;
+        const cityOffset = (Date.UTC(truth.y, truth.m - 1, truth.d, truth.h, truth.mi) - real) / 60000;
+        const realDiff = cityOffset - lisbonOffset;
+        const bugs = [];
+        if (truth.d !== d || truth.m !== m || truth.y !== y) bugs.push("midnight");
+        if (realDiff % 60 !== 0) bugs.push("half-hour");
+        if (Math.round(realDiff / 60) * 60 !== c.fixed && Math.floor(realDiff / 60) * 60 !== c.fixed) bugs.push("dst");
+        return { city: c.name, app, truth, bugs, wrong: fmt(app) !== fmt(truth) };
+      });
+      const tbody = document.querySelector("#result tbody");
+      tbody.innerHTML = rows.map((r, i) => `<tr><td>${r.city}</td><td>${fmt(r.app)}</td>
+        <td><button class="btn small secondary" type="button" data-flag="${i}">Looks wrong</button></td></tr>`).join("");
+      document.getElementById("result").hidden = false;
+    });
+
+    document.querySelector("#result tbody").addEventListener("click", e => {
+      const i = e.target.dataset.flag;
+      if (i === undefined) return;
+      const r = rows[i];
+      const cell = e.target.parentElement;
+      if (!r.wrong) { cell.innerHTML = `<span class="hint">That one is correct.</span>`; return; }
+      const fresh = r.bugs.filter(found);
+      const names = r.bugs.map(k => CHECKS.find(c => c.key === k).label.toLowerCase());
+      cell.innerHTML = `<span style="color:var(--ok)">Right, it should be ${fmt(r.truth)}.</span>`;
+      showMsg(msg, fresh.length ? `Problem found: ${names.join("; ")}.` : `Correct, but you already found this kind of problem (${names.join("; ")}).`, fresh.length ? "ok" : "info");
+    });
+  </script>
+</body>
+</html>

@@ -9,7 +9,7 @@
 <body data-page="first-name">
   <header id="site-header"></header>
   <main class="wrap">
-    <div class="eyebrow">Challenge 1 · Test idea generation</div>
+    <div class="eyebrow" id="eyebrow"></div>
     <h1>One field, many tests</h1>
     <p class="lede">A single text box hides more test ideas than most people expect. How many can you find?</p>
 
@@ -18,7 +18,7 @@
         and receive a username by e-mail.</p>
       <ul>
         <li>Only the <strong>First name</strong> field is testable for now. It is required and holds up to 30 characters.</li>
-        <li>Every value you submit is classified against a list of 18 test ideas.</li>
+        <li>Every value you submit is classified against a list of 21 test ideas.</li>
         <li>Out of scope: other browsers, zoom, offensive words, very large payloads and automation tools.</li>
       </ul>
     </div>
@@ -45,6 +45,7 @@
         <li>Think about length: the smallest, the largest, and one past the largest. The page limits typing, but is that the only limit?</li>
         <li>Real names are messy. People from different countries and families write them differently.</li>
         <li>What would an attacker type into a text box?</li>
+        <li>Not every character is visible, and not every letter is a single character. Try copying text from a Unicode character table.</li>
       </ul>
     </details>
     <nav id="pager"></nav>
@@ -73,6 +74,9 @@
       { key: "sql", label: "SQL injection", test: v => /('|")\s*(or|and)\s|;\s*(drop|delete|insert|update|select)\b|--|\bunion\s+select\b/i.test(v) },
       { key: "emoji", label: "Emoji", test: v => /\p{Extended_Pictographic}/u.test(v) },
       { key: "two-words", label: "Two names with a space", test: v => /^\s*\p{L}+\s+\p{L}+\s*$/u.test(v) },
+      { key: "invisible", label: "Invisible characters (zero-width)", test: v => /[\u200B-\u200D\u2060\uFEFF]/.test(v) },
+      { key: "bidi", label: "Text direction control characters", test: v => /[\u202A-\u202E\u2066-\u2069]/.test(v) },
+      { key: "combining", label: "Combining accent marks", test: v => /\p{M}/u.test(v) },
     ];
 
     const checksEl = document.getElementById("checks");

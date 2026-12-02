@@ -2,16 +2,41 @@
 // Progress lives in localStorage (per browser); every access is guarded because
 // storage can be unavailable (private windows, blocked site data).
 
+// video: YouTube video id of the solution (empty until recorded).
+// reading: further reading, shown after the first finding.
+const OWASP_SQLI = ["SQL Injection (OWASP)", "https://owasp.org/www-community/attacks/SQL_Injection"];
+const OWASP_XSS = ["Cross Site Scripting (OWASP)", "https://owasp.org/www-community/attacks/xss/"];
 const CHALLENGES = [
-  { id: "first-name", file: "01-first-name.html", title: "One field, many tests", skill: "Test idea generation", total: 18 },
-  { id: "html5", file: "02-html5-bypass.html", title: "Get past the browser", skill: "Client vs. server validation", total: 4 },
-  { id: "test-data", file: "03-test-data.html", title: "Build your own test data", skill: "Test data design", total: 5 },
-  { id: "dependency", file: "04-dependency-down.html", title: "When the tracker is down", skill: "Testing failing dependencies", total: 2 },
-  { id: "boundaries", file: "05-boundaries.html", title: "Find the invalid edges", skill: "Boundary value analysis", total: 12 },
-  { id: "scenario", file: "06-scenario.html", title: "Tell a testing story", skill: "Scenario testing", total: 1 },
-  { id: "states", file: "07-states.html", title: "Auctions out of order", skill: "State transition testing", total: 2 },
-  { id: "techniques", file: "08-techniques.html", title: "Name that technique", skill: "Testing vocabulary", total: 12 },
-  { id: "bug-hunt", file: "09-bug-hunt.html", title: "Bug hunt: first build", skill: "Exploratory testing", total: 12 },
+  { id: "first-name", file: "01-first-name.html", title: "One field, many tests", skill: "Test idea generation", total: 21, video: "",
+    reading: [OWASP_SQLI, OWASP_XSS, ["The Absolute Minimum Every Developer Must Know About Unicode (Joel Spolsky)", "https://www.joelonsoftware.com/2003/10/08/the-absolute-minimum-every-software-developer-absolutely-positively-must-know-about-unicode-and-character-sets-no-excuses/"], ["Falsehoods Programmers Believe About Names", "https://www.kalzumeus.com/2010/06/17/falsehoods-programmers-believe-about-names/"]] },
+  { id: "html5", file: "02-html5-bypass.html", title: "Get past the browser", skill: "Client vs. server validation", total: 4, video: "",
+    reading: [["Client-side form validation (MDN)", "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation"], ["HTML5 Form Validation Examples (The Art of Web)", "https://www.the-art-of-web.com/html/html5-form-validation/"]] },
+  { id: "hidden", file: "03-hidden.html", title: "Test for what isn't there", skill: "Information disclosure", total: 5, video: "",
+    reading: [["Review webpage content for information leakage (OWASP WSTG)", "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/05-Review_Web_Page_Content_for_Information_Leakage"], ["Introduction to robots.txt (Google Search Central)", "https://developers.google.com/search/docs/crawling-indexing/robots/intro"]] },
+  { id: "test-data", file: "04-test-data.html", title: "Build your own test data", skill: "Test data design", total: 5, video: "",
+    reading: [["Romanian identity card: personal numeric code (Wikipedia)", "https://en.wikipedia.org/wiki/Romanian_identity_card"]] },
+  { id: "dependency", file: "05-dependency-down.html", title: "When the tracker is down", skill: "Testing failing dependencies", total: 2, video: "",
+    reading: [["The case of the 500-mile email", "https://www.ibiblio.org/harris/500milemail.html"], ["Block request URLs in Chrome DevTools", "https://developer.chrome.com/docs/devtools/network-request-blocking"]] },
+  { id: "boundaries", file: "06-boundaries.html", title: "Find the invalid edges", skill: "Boundary value analysis", total: 12, video: "",
+    reading: [["Boundary-value analysis (Wikipedia)", "https://en.wikipedia.org/wiki/Boundary-value_analysis"]] },
+  { id: "scenario", file: "07-scenario.html", title: "Tell a testing story", skill: "Scenario testing", total: 1, video: "",
+    reading: [["An Introduction to Scenario Testing (Cem Kaner)", "https://kaner.com/pdfs/ScenarioIntroVer4.pdf"]] },
+  { id: "states", file: "08-states.html", title: "Auctions out of order", skill: "State transition testing", total: 2, video: "",
+    reading: [["ISTQB Glossary: state transition testing", "https://glossary.istqb.org/"]] },
+  { id: "techniques", file: "09-techniques.html", title: "Name that technique", skill: "Testing vocabulary", total: 12, video: "",
+    reading: [["ISTQB Glossary", "https://glossary.istqb.org/"]] },
+  { id: "bug-hunt", file: "10-bug-hunt.html", title: "Bug hunt: first build", skill: "Exploratory testing", total: 12, video: "",
+    reading: [["Exploratory testing (Wikipedia)", "https://en.wikipedia.org/wiki/Exploratory_testing"]] },
+  { id: "api", file: "11-api.html", title: "Ask the API", skill: "API testing", total: 6, video: "",
+    reading: [["HTTP response status codes (MDN)", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status"]] },
+  { id: "a11y", file: "12-accessibility.html", title: "Can everyone use it?", skill: "Accessibility testing", total: 6, video: "",
+    reading: [["WCAG 2 at a glance (W3C)", "https://www.w3.org/WAI/standards-guidelines/wcag/glance/"], ["Easy checks: a first review of web accessibility (W3C)", "https://www.w3.org/WAI/test-evaluate/easy-checks/"]] },
+  { id: "double", file: "13-double-submit.html", title: "Click it twice", skill: "Concurrency and timing", total: 3, video: "",
+    reading: [["Idempotent (MDN glossary)", "https://developer.mozilla.org/en-US/docs/Glossary/Idempotent"]] },
+  { id: "time", file: "14-time-zones.html", title: "Lost in time zones", skill: "Date and time testing", total: 5, video: "",
+    reading: [["Falsehoods programmers believe about time", "https://infiniteundo.com/post/25326999628/falsehoods-programmers-believe-about-time"]] },
+  { id: "report", file: "15-bug-report.html", title: "Write it up", skill: "Bug reporting", total: 6, video: "",
+    reading: [["How to Report Bugs Effectively (Simon Tatham)", "https://www.chiark.greenend.org.uk/~sgtatham/bugs.html"]] },
 ];
 
 const Store = {
@@ -102,11 +127,39 @@ function escapeHtml(s) {
       Inspired by the original <a href="http://testingchallenges.thetestingmap.org/" rel="noopener">Testing Challenges</a>.</div>`;
   }
 
+  // Challenge number and skill above the title.
+  const index = CHALLENGES.findIndex(c => c.id === page);
+  const eyebrow = document.getElementById("eyebrow");
+  if (eyebrow && index >= 0) eyebrow.textContent = `Challenge ${index + 1} · ${CHALLENGES[index].skill}`;
+
+  // Solution video and further reading, unlocked after the first finding so they don't spoil the challenge.
+  const pagerEl = document.getElementById("pager");
+  if (pagerEl && index >= 0) {
+    const c = CHALLENGES[index];
+    const box = document.createElement("section");
+    box.id = "learn-more";
+    pagerEl.before(box);
+    const draw = () => {
+      const unlocked = Progress.found(c.id).size > 0;
+      const video = !c.video ? `<p class="hint">The solution video is being recorded.</p>`
+        : unlocked ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${c.video}" title="Solution video"
+            allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
+        : `<p class="hint">Find at least one check to unlock the solution video.</p>`;
+      const reading = unlocked && c.reading.length
+        ? `<h3>Further reading</h3><ul>${c.reading.map(([t, u]) => `<li><a href="${u}" rel="noopener" target="_blank">${t}</a></li>`).join("")}</ul>`
+        : `<p class="hint">Further reading unlocks after your first finding.</p>`;
+      const html = `<h2>Solution &amp; further reading</h2><div class="card">${video}${reading}</div>`;
+      if (box.innerHTML !== html) box.innerHTML = html;
+    };
+    draw();
+    // Findings happen on clicks, submits and key presses; re-check shortly after each.
+    for (const type of ["click", "submit", "keydown", "change"]) document.addEventListener(type, () => setTimeout(draw, 80));
+  }
+
   // Previous / next links on challenge pages.
-  const pager = document.getElementById("pager");
+  const pager = pagerEl;
   if (pager) {
-    const i = CHALLENGES.findIndex(c => c.id === page);
-    const prev = CHALLENGES[i - 1], next = CHALLENGES[i + 1];
+    const prev = CHALLENGES[index - 1], next = CHALLENGES[index + 1];
     pager.className = "pager";
     pager.innerHTML = `
       <span>${prev ? `<a href="${prev.file}">← ${prev.title}</a>` : `<a href="../index.html">← All challenges</a>`}</span>

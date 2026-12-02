@@ -9,16 +9,17 @@
 <body data-page="boundaries">
   <header id="site-header"></header>
   <main class="wrap">
-    <div class="eyebrow">Challenge 5 · Boundary value analysis</div>
+    <div class="eyebrow" id="eyebrow"></div>
     <h1>Find the invalid edges</h1>
     <p class="lede">Bugs love edges. Test the values that sit just outside every limit in the specification.</p>
 
     <div class="spec">
       <p><strong>Context.</strong> A bike-sharing company in Lisbon lets you reserve a bike online.</p>
       <ul>
+        <li>The booking system's clock says it is now <strong><span class="now"></span></strong> (Lisbon time). Use that clock, not your own.</li>
         <li>Reservations are only possible for <strong>the current calendar year</strong> (<span class="year"></span>).</li>
         <li>A reservation must start <strong>at least one hour from now</strong>. For anything sooner, customers walk to a station.</li>
-        <li>The format is <code>DD/MM/YYYY HH:MM</code> (24-hour clock, your local time).</li>
+        <li>The format is <code>DD/MM/YYYY HH:MM</code> (24-hour clock).</li>
       </ul>
       <p><strong>Your task:</strong> submit every <em>invalid boundary</em> of the date and time field, one boundary at a time.
         There are 12. Values in another format, or with missing parts, are ignored.</p>
@@ -64,13 +65,16 @@
       { key: "under-hour", label: "59 minutes from now" },
       { key: "now", label: "Right now" },
     ];
-    const YEAR = new Date().getFullYear();
+    // Fixed system clock, so every boundary has one exact answer.
+    const NOW = new Date(2027, 2, 14, 9, 30);
+    const YEAR = NOW.getFullYear();
     const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
     const pad = n => String(n).padStart(2, "0");
     const fmt = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
     document.querySelectorAll(".year").forEach(el => el.textContent = YEAR);
-    document.getElementById("when").value = fmt(new Date(Date.now() + 70 * 60000));
+    document.querySelectorAll(".now").forEach(el => el.textContent = fmt(NOW));
+    document.getElementById("when").value = fmt(new Date(NOW.getTime() + 70 * 60000));
 
     // Classifies a value: returns { boundary } for a known invalid boundary,
     // { valid: true } for an acceptable reservation, or { invalid: true } otherwise.
@@ -95,8 +99,7 @@
       if (yyyy === YEAR + 1 && mm === 1 && dd === 1 && hh === 0 && mi === 0) return { boundary: "next-year" };
       if (yyyy !== YEAR) return { invalid: true };
 
-      const now = new Date(); now.setSeconds(0, 0);
-      const minutesAhead = Math.round((date - now) / 60000);
+      const minutesAhead = Math.round((date - NOW) / 60000);
       if (minutesAhead === 59) return { boundary: "under-hour" };
       if (minutesAhead === 0) return { boundary: "now" };
       return minutesAhead >= 60 ? { valid: true } : { invalid: true };

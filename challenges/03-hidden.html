@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test for What Isn't There</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="hidden">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Test for what isn't there</h1>
+    <p class="lede">Testing isn't only about what a page shows. Sometimes the bug is what it leaves lying around.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> <em>Corner Books</em>, a small second-hand bookshop, is about to launch its website.
+        On the surface it is just one page with four books.</p>
+      <p><strong>Your task:</strong> find <strong>5 things that should not be public</strong>: pages, files and notes that the
+        developers forgot to remove. Each one contains a secret code. Enter the codes below.</p>
+      <p class="hint">Stay inside the <code>shop/</code> folder of this site. No tools needed beyond your browser.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <p style="margin-top:0"><a class="btn secondary" style="margin-top:0" href="shop/index.html" target="_blank" rel="noopener">Open the Corner Books site ↗</a></p>
+      <form id="code-form" autocomplete="off">
+        <label for="code">Secret code</label>
+        <input id="code" type="text" placeholder="WORD-WORD" spellcheck="false">
+        <button class="btn" type="submit">Check code</button>
+      </form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>Secrets found</h2>
+    <div class="card" id="checks"></div>
+
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>What you see in the browser is not all the browser received. How can you see the rest?</li>
+        <li>Websites often publish files meant for search engines. Those files can say more than intended.</li>
+        <li>Developers leave notes for themselves, and forget common files like changelogs and readmes.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "hidden";
+    const CHECKS = [
+      { key: "robots", label: "A staff area listed in robots.txt", code: "COPPER-KITE" },
+      { key: "comment", label: "An old login page mentioned in an HTML comment", code: "SILENT-OWL" },
+      { key: "script", label: "A debug endpoint referenced in the JavaScript", code: "AMBER-FOX" },
+      { key: "sitemap", label: "An unpublished page listed in the sitemap", code: "VELVET-STONE" },
+      { key: "leftover", label: "A forgotten changelog file", code: "QUIET-HARBOUR" },
+    ];
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    renderChecks(checksEl, ID, CHECKS);
+
+    document.getElementById("code-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const code = document.getElementById("code").value.trim().toUpperCase().replace(/\s+/g, "-");
+      const hit = CHECKS.find(c => c.code === code);
+      if (!hit) return showMsg(msg, "That's not one of the secret codes.", "bad");
+      const fresh = Progress.mark(ID, hit.key);
+      renderChecks(checksEl, ID, CHECKS);
+      showMsg(msg, fresh ? `Found: ${hit.label.toLowerCase()}.` : "You already found that one.", fresh ? "ok" : "info");
+      document.getElementById("code").value = "";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can Everyone Use It?</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* The mock newsletter form. Its accessibility problems are deliberate. */
+    .mock { background: #ffffff; color: #222; border: 2px dashed var(--border); border-radius: var(--radius); padding: 20px; }
+    .mock h2 { margin-top: 0; color: #222; }
+    .mock input[type="text"], .mock input[type="email"] { background: #fff; color: #222; border: 1px solid #bbb; }
+    .mock input:focus { outline: none; }
+    .mock input.error { border-color: #d33; }
+    .mock .fake-btn { display: inline-block; margin-top: 14px; padding: 9px 18px; background: #2f5d50; color: #fff; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .mock .terms { color: #c8c8c8; font-size: .8rem; }
+    .mock .logo { display: block; width: 48px; height: 48px; margin-bottom: 8px; }
+    .option { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); font-weight: 400; margin: 0; }
+    .option:last-child { border-bottom: 0; }
+    .option input { margin-top: 5px; }
+    .option.right { color: var(--ok); font-weight: 600; }
+    .option.wrong { color: var(--bad); text-decoration: line-through; }
+  </style>
+</head>
+<body data-page="a11y">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Can everyone use it?</h1>
+    <p class="lede">A form can look fine and still lock people out: keyboard users, screen reader users, people with low vision.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> The book club's new newsletter form is below. Design approved it; nobody tested it without a mouse.</p>
+      <p><strong>Your task:</strong> explore the form. Use only the keyboard (<kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd>,
+        <kbd>Enter</kbd>, <kbd>Space</kbd>), zoom in, and inspect the page with the developer tools. Then tick every statement
+        that describes a <strong>real</strong> accessibility problem. Six are true; the others are not.</p>
+    </div>
+
+    <div class="mock" style="margin-top:20px">
+      <img class="logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%232f5d50'/%3E%3Cpath d='M14 14h8a6 6 0 0 1 6 6v14a5 5 0 0 0-5-5h-9zM34 14h-4a6 6 0 0 0-6 6' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+      <h2>Join our newsletter</h2>
+      <label for="nl-name">Name</label>
+      <input id="nl-name" type="text">
+      <input id="nl-email" type="email" placeholder="E-mail address" style="margin-top:14px">
+      <label style="font-weight:400"><input type="checkbox" id="nl-terms"> I agree to receive e-mails</label>
+      <p class="terms">You can unsubscribe at any time. We never share your address.</p>
+      <div class="fake-btn" id="nl-submit">Subscribe</div>
+      <p id="nl-result" style="margin-bottom:0"></p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Which statements are true?</h3>
+      <form id="answers"><div id="options"></div><button class="btn" type="submit">Check my answers</button></form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>Problems identified</h2>
+    <div class="card" id="checks"></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "a11y";
+    const OPTIONS = [
+      { key: "label", text: "The e-mail field has no label; it relies on placeholder text only.", real: true },
+      { key: "button", text: "The Subscribe button can't be reached or activated with the keyboard.", real: true },
+      { key: "focus", text: "You can't see which text field has keyboard focus.", real: true },
+      { key: "color", text: "An invalid e-mail is signalled only by a red border, with no message.", real: true },
+      { key: "alt", text: "The logo image has no text alternative.", real: true },
+      { key: "contrast", text: "The small print has too little contrast with the background.", real: true },
+      { key: "heading", text: "The form has no heading.", real: false },
+      { key: "checkbox", text: "The checkbox can't be ticked with the keyboard.", real: false },
+      { key: "lang", text: "The page doesn't declare its language.", real: false },
+      { key: "name-label", text: "The Name field has no label.", real: false },
+    ];
+    const CHECKS = OPTIONS.filter(o => o.real).map(o => ({ key: o.key, label: o.text.replace(/\.$/, "") }));
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    renderChecks(checksEl, ID, CHECKS);
+
+    // Stable shuffle per visit so true statements aren't grouped together.
+    const shuffled = [...OPTIONS].sort(() => Math.random() - .5);
+    document.getElementById("options").innerHTML = shuffled.map(o =>
+      `<label class="option" id="opt-${o.key}"><input type="checkbox" value="${o.key}"> <span>${o.text}</span></label>`).join("");
+
+    document.getElementById("answers").addEventListener("submit", e => {
+      e.preventDefault();
+      const picked = [...document.querySelectorAll("#options input:checked")].map(i => i.value);
+      let right = 0, wrong = 0;
+      document.querySelectorAll(".option").forEach(el => el.classList.remove("right", "wrong"));
+      for (const key of picked) {
+        const o = OPTIONS.find(x => x.key === key);
+        document.getElementById("opt-" + key).classList.add(o.real ? "right" : "wrong");
+        if (o.real) { Progress.mark(ID, key); right++; } else wrong++;
+      }
+      renderChecks(checksEl, ID, CHECKS);
+      const total = Progress.found(ID).size;
+      showMsg(msg, `${right} correct, ${wrong} not actually a problem here. ${total} of 6 identified.`, wrong ? "info" : "ok");
+    });
+
+    // Mock form behaviour.
+    document.getElementById("nl-submit").addEventListener("click", () => {
+      const email = document.getElementById("nl-email");
+      const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value);
+      email.classList.toggle("error", !valid);
+      document.getElementById("nl-result").textContent = valid ? "Thanks for subscribing!" : "";
+    });
+  </script>
+</body>
+</html>
