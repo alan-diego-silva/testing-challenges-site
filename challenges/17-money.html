@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Money Doesn't Add Up</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>.cart input[type=number] { max-width: 80px; } .totals td:last-child { text-align: right; font-variant-numeric: tabular-nums; }</style>
+</head>
+<body data-page="money">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Money doesn't add up</h1>
+    <p class="lede">When the numbers are money, "close enough" isn't. Check every line of the bill.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> The Corner Books gift shop in Portugal. Prices exclude VAT; VAT is 23% of the price
+        <em>after</em> discounts. Coupons: <code>SAVE10</code> (10% off, once per order) and <code>FIVEOFF</code> (€5 off orders of
+        €5 or more). The total can never be negative.</p>
+      <p><strong>Your task:</strong> find <strong>5 ways</strong> the bill is wrong.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <table class="cart"><thead><tr><th>Item</th><th>Price</th><th>Quantity</th></tr></thead><tbody id="items"></tbody></table>
+      <form id="coupon-form" class="row" style="margin-top:12px" autocomplete="off">
+        <input id="coupon" type="text" placeholder="Coupon code" style="max-width:200px">
+        <button class="btn small" type="submit">Apply</button>
+        <span class="hint" id="applied"></span>
+      </form>
+      <table class="totals" style="margin-top:12px">
+        <tr><td>Subtotal</td><td id="subtotal"></td></tr>
+        <tr><td>Discount</td><td id="discount"></td></tr>
+        <tr><td>VAT (23%)</td><td id="vat"></td></tr>
+        <tr><th>Total</th><th id="total" style="text-align:right"></th></tr>
+      </table>
+      <button class="btn secondary small" type="button" id="clear" style="margin-top:10px">Remove coupons</button>
+    </div>
+
+    <h2>Billing errors found</h2>
+    <div class="card" id="checks"></div>
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Try small amounts that should add up to a round number.</li>
+        <li>What stops you from using a coupon more than once, or on a tiny order?</li>
+        <li>Recalculate the VAT yourself with a calculator. And what quantities can you type?</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "money";
+    const CHECKS = [
+      { key: "float", label: "Floating-point garbage in the subtotal" },
+      { key: "stack", label: "A once-per-order coupon applies twice" },
+      { key: "negative-total", label: "The total goes below zero" },
+      { key: "negative-qty", label: "Negative quantities are accepted" },
+      { key: "vat-before", label: "VAT is charged on the price before the discount" },
+    ];
+    const ITEMS = [["Bookmark", 0.10], ["Postcard", 0.20], ["Tote bag", 12.99], ["Reading lamp", 24.50]];
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+    const found = key => { if (Progress.mark(ID, key)) renderChecks(checksEl, ID, CHECKS); };
+    const $ = id => document.getElementById(id);
+    const money = n => (n < 0 ? "−€" : "€") + Math.abs(n).toFixed(2);
+    let coupons = [];
+
+    $("items").innerHTML = ITEMS.map(([name, price], i) =>
+      `<tr><td>${name}</td><td>€${price.toFixed(2)}</td><td><input type="number" min="0" value="0" data-i="${i}" aria-label="Quantity of ${name}"></td></tr>`).join("");
+
+    // The billing code under test. Its bugs are deliberate.
+    function recalc() {
+      const qty = [...document.querySelectorAll("[data-i]")].map(el => Number(el.value) || 0);
+      if (qty.some(q => q < 0)) found("negative-qty");
+      const subtotal = ITEMS.reduce((s, [, price], i) => s + price * qty[i], 0);
+      let discount = 0;
+      for (const c of coupons) discount += c === "SAVE10" ? subtotal * 0.10 : 5;
+      const vat = subtotal * 0.23;                       // should be (subtotal - discount) * 0.23
+      const total = subtotal - discount + vat;
+
+      $("subtotal").textContent = "€" + subtotal;        // not rounded for display
+      $("discount").textContent = discount ? money(-discount) : "–";
+      $("vat").textContent = money(vat);
+      $("total").textContent = money(total);
+      $("applied").textContent = coupons.length ? "Applied: " + coupons.join(", ") : "";
+
+      if (/\.\d{3,}/.test(String(subtotal))) found("float");
+      if (discount > 0 && subtotal > 0) found("vat-before");
+      if (total < 0) found("negative-total");
+    }
+
+    document.getElementById("items").addEventListener("input", recalc);
+    $("coupon-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const code = $("coupon").value.trim().toUpperCase();
+      if (!["SAVE10", "FIVEOFF"].includes(code)) { $("applied").textContent = "Unknown coupon."; return; }
+      if (coupons.filter(c => c === code).length === 1 && code === "SAVE10") found("stack");
+      coupons.push(code);
+      $("coupon").value = "";
+      recalc();
+    });
+    $("clear").onclick = () => { coupons = []; recalc(); };
+    recalc();
+  </script>
+</body>
+</html>

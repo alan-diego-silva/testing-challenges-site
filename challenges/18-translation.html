@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lost in Translation</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .mock { border: 2px dashed var(--border); border-radius: var(--radius); padding: 20px; }
+    .mock .dl { width: 210px; white-space: nowrap; overflow: hidden; text-overflow: clip; display: inline-block; vertical-align: middle; }
+    .option { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); font-weight: 400; margin: 0; }
+    .option:last-child { border-bottom: 0; }
+    .option input { margin-top: 5px; }
+    .option.right { color: var(--ok); font-weight: 600; }
+    .option.wrong { color: var(--bad); text-decoration: line-through; }
+  </style>
+</head>
+<body data-page="i18n">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Lost in translation</h1>
+    <p class="lede">Translating the words is the easy part. Dates, numbers, text length and writing direction all change too.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> The Corner Books order page now speaks English, Portuguese (Portugal), German and Arabic.</p>
+      <p><strong>Your task:</strong> switch between the languages and compare carefully. Then tick every statement that
+        describes a <strong>real</strong> localisation bug. Five are true; three are not.</p>
+    </div>
+
+    <div class="mock" id="mock" style="margin-top:20px">
+      <label for="lang" style="margin-top:0">Language</label>
+      <select id="lang"><option value="en">English</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ar">العربية</option></select>
+      <h2 id="m-title" style="margin-top:16px"></h2>
+      <p id="m-line"></p>
+      <p><span id="m-date-label"></span> <strong id="m-date"></strong></p>
+      <p><span id="m-total-label"></span> <strong id="m-total"></strong></p>
+      <p><button class="btn small" type="button" id="m-checkout"></button>
+        <button class="btn small secondary dl" type="button" id="m-download"></button></p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Which statements are true?</h3>
+      <form id="answers"><div id="options"></div><button class="btn" type="submit">Check my answers</button></form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>Localisation bugs identified</h2>
+    <div class="card" id="checks"></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "i18n";
+    // Each language's strings and formats. The mistakes in them are deliberate.
+    const L = {
+      en: { dir: "ltr", title: "Your order", line: "1 book · Invisible Cities", dateLabel: "Delivery date:", date: "03/14/2027",
+            totalLabel: "Total:", total: "€1,234.50", checkout: "Checkout", download: "Download confirmation" },
+      pt: { dir: "ltr", title: "A sua encomenda", line: "1 livro · As Cidades Invisíveis", dateLabel: "Data de entrega:", date: "03/14/2027",
+            totalLabel: "Total:", total: "1.234,50 €", checkout: "Checkout", download: "Descarregar confirmação" },
+      de: { dir: "ltr", title: "Ihre Bestellung", line: "1 Buch · Die unsichtbaren Städte", dateLabel: "Liefertermin:", date: "14.03.2027",
+            totalLabel: "Gesamtbetrag:", total: "1,234.50 €", checkout: "Zur Kasse", download: "Bestellbestätigung herunterladen" },
+      ar: { dir: "ltr", title: "طلبك", line: "كتاب واحد · المدن غير المرئية", dateLabel: "تاريخ التسليم:", date: "14/03/2027",
+            totalLabel: "المجموع:", total: "1٬234٫50 €", checkout: "الدفع", download: "تنزيل التأكيد" },
+    };
+    const OPTIONS = [
+      { key: "truncate", text: "In German, the download button's text is cut off.", real: true },
+      { key: "untranslated", text: "In Portuguese, one button is still in English.", real: true },
+      { key: "pt-date", text: "In Portuguese, the delivery date uses the American month/day order.", real: true },
+      { key: "de-number", text: "In German, the total uses the wrong decimal and thousands separators.", real: true },
+      { key: "rtl", text: "In Arabic, the page still runs left to right instead of right to left.", real: true },
+      { key: "currency", text: "In Portuguese, the currency symbol is wrong.", real: false },
+      { key: "plural", text: "In German, \"1 Buch\" should be plural.", real: false },
+      { key: "glyphs", text: "In Arabic, the letters show as boxes or question marks.", real: false },
+    ];
+    const CHECKS = OPTIONS.filter(o => o.real).map(o => ({ key: o.key, label: o.text.replace(/\.$/, "") }));
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    renderChecks(checksEl, ID, CHECKS);
+
+    function show(lang) {
+      const t = L[lang];
+      const mock = document.getElementById("mock");
+      mock.lang = lang;
+      mock.dir = t.dir;
+      for (const [id, key] of [["m-title", "title"], ["m-line", "line"], ["m-date-label", "dateLabel"], ["m-date", "date"],
+        ["m-total-label", "totalLabel"], ["m-total", "total"], ["m-checkout", "checkout"], ["m-download", "download"]])
+        document.getElementById(id).textContent = t[key];
+    }
+    document.getElementById("lang").onchange = e => show(e.target.value);
+    show("en");
+
+    document.getElementById("options").innerHTML = [...OPTIONS].sort(() => Math.random() - .5).map(o =>
+      `<label class="option" id="opt-${o.key}"><input type="checkbox" value="${o.key}"> <span>${escapeHtml(o.text)}</span></label>`).join("");
+    document.getElementById("answers").addEventListener("submit", e => {
+      e.preventDefault();
+      let right = 0, wrong = 0;
+      document.querySelectorAll(".option").forEach(el => el.classList.remove("right", "wrong"));
+      for (const input of document.querySelectorAll("#options input:checked")) {
+        const o = OPTIONS.find(x => x.key === input.value);
+        document.getElementById("opt-" + o.key).classList.add(o.real ? "right" : "wrong");
+        if (o.real) { Progress.mark(ID, o.key); right++; } else wrong++;
+      }
+      renderChecks(checksEl, ID, CHECKS);
+      showMsg(msg, `${right} correct, ${wrong} not actually a bug. ${Progress.found(ID).size} of 5 identified.`, wrong ? "info" : "ok");
+    });
+  </script>
+</body>
+</html>

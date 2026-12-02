@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask Better Questions</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); font-weight: 400; margin: 0; }
+    .option:last-child { border-bottom: 0; }
+    .option input { margin-top: 5px; }
+    .why { display: block; font-size: .88rem; color: var(--muted); margin-top: 2px; }
+    .option.right > span > span:first-child { color: var(--ok); font-weight: 600; }
+    .option.wrong > span > span:first-child { color: var(--bad); text-decoration: line-through; }
+    .story { font-size: 1.15rem; font-style: italic; }
+  </style>
+</head>
+<body data-page="questions">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Ask better questions</h1>
+    <p class="lede">The cheapest bug to fix is the one you prevent by asking the right question before anyone writes code.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> At refinement, the Product Owner presents this story for the book club app:</p>
+      <p class="story">"As a member, I want to export my data, so that I can keep a copy."</p>
+      <p>Acceptance criterion: <em>"There is an Export button on the profile page."</em></p>
+      <p><strong>Your task:</strong> you have time for a few questions. Pick the <strong>6 questions</strong> that uncover the most
+        important ambiguities and risks. The other six are weak: already answered, irrelevant, or not for this meeting.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="answers"><div id="options"></div><button class="btn" type="submit">Check my questions</button></form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>Good questions chosen</h2>
+    <div class="card" id="checks"></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "questions";
+    const OPTIONS = [
+      { key: "what", good: true, text: "Which data exactly: profile only, or also reading lists, reviews and messages?",
+        why: "\"My data\" means different things to different people; this defines the scope." },
+      { key: "format", good: true, text: "In what format: CSV, JSON, PDF? Should another app be able to import it?",
+        why: "The format decides who can actually use the copy, and how you test it." },
+      { key: "privacy", good: true, text: "Messages involve other members. Can I export what they wrote to me?",
+        why: "Other people's personal data is a legal (GDPR) and privacy risk." },
+      { key: "size", good: true, text: "What happens for a member with ten years of activity? Is there a size or time limit?",
+        why: "Large exports can time out or overload the server: a real risk to test." },
+      { key: "delivery", good: true, text: "Is the file downloaded immediately, or sent by e-mail when it's ready?",
+        why: "Changes the design, the error cases and the security (who receives the link?)." },
+      { key: "security", good: true, text: "Should we ask for the password again before exporting?",
+        why: "An export is a full copy of an account: a valuable target if a session is stolen." },
+      { key: "colour", good: false, text: "What colour should the Export button be?",
+        why: "A design detail; it doesn't change what has to work." },
+      { key: "where", good: false, text: "Where will the Export button be?",
+        why: "Already answered: on the profile page." },
+      { key: "why", good: false, text: "Why would anyone want to export their data?",
+        why: "The story already gives the reason, and the right to a copy is required by law in the EU." },
+      { key: "language", good: false, text: "Which programming language will the developers use?",
+        why: "An implementation choice, not a question about the behaviour you need to test." },
+      { key: "estimate", good: false, text: "How many story points is this?",
+        why: "Estimation comes after the ambiguities are cleared up, and isn't the tester's question." },
+      { key: "date", good: false, text: "Can we release it next Friday?",
+        why: "Planning, not understanding. It can't be answered until the open questions are." },
+    ];
+    const CHECKS = OPTIONS.filter(o => o.good).map(o => ({ key: o.key, label: o.text }));
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    renderChecks(checksEl, ID, CHECKS);
+
+    document.getElementById("options").innerHTML = [...OPTIONS].sort(() => Math.random() - .5).map(o =>
+      `<label class="option" id="opt-${o.key}"><input type="checkbox" value="${o.key}">
+        <span><span>${escapeHtml(o.text)}</span><span class="why" hidden>${escapeHtml(o.why)}</span></span></label>`).join("");
+
+    document.getElementById("answers").addEventListener("submit", e => {
+      e.preventDefault();
+      const picked = [...document.querySelectorAll("#options input:checked")];
+      if (picked.length > 6) return showMsg(msg, `You picked ${picked.length}. The meeting only has time for 6.`, "bad");
+      let right = 0;
+      document.querySelectorAll(".option").forEach(el => el.classList.remove("right", "wrong"));
+      for (const input of picked) {
+        const o = OPTIONS.find(x => x.key === input.value);
+        const el = document.getElementById("opt-" + o.key);
+        el.classList.add(o.good ? "right" : "wrong");
+        el.querySelector(".why").hidden = false;
+        if (o.good) { Progress.mark(ID, o.key); right++; }
+      }
+      renderChecks(checksEl, ID, CHECKS);
+      showMsg(msg, right === 6 ? "All six! Those questions would save this team a lot of rework."
+        : `${right} of your ${picked.length} questions are strong. Read the explanations and try again.`, right === 6 ? "ok" : "info");
+    });
+  </script>
+</body>
+</html>

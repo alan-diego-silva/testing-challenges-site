@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Who Can See This?</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .mock { border: 2px dashed var(--border); border-radius: var(--radius); padding: 20px; }
+    .addr { display: flex; gap: 8px; align-items: center; background: var(--surface-2); padding: 6px 10px; border-radius: 8px; margin-bottom: 14px; }
+    .addr input { max-width: none; flex: 1; font-family: ui-monospace, Consolas, monospace; }
+  </style>
+</head>
+<body data-page="access">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Who can see this?</h1>
+    <p class="lede">Hiding a button is not the same as forbidding the action. Test what the system allows, not what it shows.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> You are logged in to the Corner Books shop as <strong>Ana</strong>, an ordinary customer.
+        Customers may see and reorder <em>their own</em> orders, at catalogue prices. Only staff can refund orders or use the admin panel.</p>
+      <p><strong>Your task:</strong> as Ana, do <strong>4 things</strong> a customer should never be able to do. Use the address
+        bar of the mock app and your browser's developer tools (<kbd>F12</kbd>).</p>
+    </div>
+
+    <div class="mock" style="margin-top:20px">
+      <form class="addr" id="addr-form" autocomplete="off">
+        <span class="hint">corner-books.example</span>
+        <input id="addr" type="text" value="/orders/1043" spellcheck="false" aria-label="Address">
+        <button class="btn small" type="submit">Go</button>
+      </form>
+      <p class="hint" style="margin-top:0">Signed in as <strong id="who"></strong></p>
+      <div id="view"></div>
+      <div id="admin" hidden class="card" style="margin-top:12px"><strong>Admin panel</strong><p class="hint" style="margin-bottom:0">All customers, all orders, refunds and settings.</p></div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>Forbidden actions performed</h2>
+    <div class="card" id="checks"></div>
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Your order number is 1043. Who placed 1042?</li>
+        <li>The Elements panel shows everything on the page, including what is hidden or locked.</li>
+        <li>The Application (or Storage) panel shows what the site remembers about you. Change it, then reload.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "access";
+    const CHECKS = [
+      { key: "idor", label: "Opened another customer's order by changing its number" },
+      { key: "hidden-button", label: "Used a hidden staff-only refund button" },
+      { key: "readonly", label: "Reordered at a price you chose yourself" },
+      { key: "role", label: "Became admin by editing the stored session" },
+    ];
+    const ORDERS = {
+      1041: { owner: "carla", name: "Carla Mendes", book: "Dune", price: 10.5, address: "Rua das Flores 12, Porto" },
+      1042: { owner: "bruno", name: "Bruno Costa", book: "Sapiens", price: 15, address: "Av. da Liberdade 200, Lisboa" },
+      1043: { owner: "ana", name: "Ana Ribeiro", book: "Invisible Cities", price: 7, address: "Rua Augusta 5, Lisboa" },
+      1044: { owner: "ana", name: "Ana Ribeiro", book: "Kindred", price: 9, address: "Rua Augusta 5, Lisboa" },
+    };
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    renderChecks(checksEl, ID, CHECKS);
+    const found = key => { const f = Progress.mark(ID, key); if (f) renderChecks(checksEl, ID, CHECKS); return f; };
+
+    // The "session" the app trusts without checking on the server (deliberate).
+    let session;
+    try { session = JSON.parse(localStorage.getItem("session")); } catch { }
+    if (!session || !session.user) {
+      session = { user: "ana", role: "customer" };
+      try { localStorage.setItem("session", JSON.stringify(session)); } catch { }
+    }
+    document.getElementById("who").textContent = `${session.user} (${session.role})`;
+    if (session.role === "admin") {
+      document.getElementById("admin").hidden = false;
+      if (found("role")) showMsg(msg, "Forbidden: you reached the admin panel by editing the stored session.", "ok");
+    }
+
+    function open(path) {
+      const m = /^\/orders\/(\d+)\/?$/.exec(path.trim());
+      const order = m && ORDERS[m[1]];
+      const view = document.getElementById("view");
+      if (!order) { view.innerHTML = `<p>Page not found.</p>`; return; }
+      // No ownership check (deliberate).
+      view.innerHTML = `
+        <h3 style="margin-top:0">Order ${m[1]}</h3>
+        <p>${escapeHtml(order.name)} · ${escapeHtml(order.address)}<br>${escapeHtml(order.book)} · €${order.price.toFixed(2)}</p>
+        <form id="reorder" class="row" autocomplete="off">
+          <label for="price" style="margin:0">Price</label>
+          <input id="price" type="text" value="${order.price.toFixed(2)}" readonly style="max-width:100px">
+          <button class="btn small" type="submit">Reorder</button>
+          <button class="btn small secondary" type="button" id="refund" style="display:none">Refund order (staff)</button>
+        </form>`;
+      if (order.owner !== session.user && found("idor")) showMsg(msg, `Forbidden: you are reading ${order.name}'s order, including the home address.`, "ok");
+      document.getElementById("reorder").addEventListener("submit", e => {
+        e.preventDefault();
+        const price = Number(document.getElementById("price").value.replace(",", "."));
+        if (price !== order.price && found("readonly")) showMsg(msg, `Forbidden: the order went through at €${price.toFixed(2)}.`, "ok");
+        else if (price === order.price) showMsg(msg, `Reordered ${order.book} for €${price.toFixed(2)}.`, "info");
+      });
+      document.getElementById("refund").addEventListener("click", () => {
+        if (found("hidden-button")) showMsg(msg, "Forbidden: a customer just refunded an order with a staff-only button.", "ok");
+      });
+    }
+
+    document.getElementById("addr-form").addEventListener("submit", e => { e.preventDefault(); open(document.getElementById("addr").value); });
+    open("/orders/1043");
+  </script>
+</body>
+</html>

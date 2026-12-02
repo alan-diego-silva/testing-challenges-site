@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Upload</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>#preview { max-width: 120px; max-height: 120px; border-radius: 8px; border: 1px solid var(--border); display: block; margin-top: 10px; }</style>
+</head>
+<body data-page="upload">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>The upload</h1>
+    <p class="lede">An upload field accepts whatever the user's computer can hold. The server had better be picky.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> Book club members can upload a profile photo.</p>
+      <ul>
+        <li>Only real <strong>JPEG or PNG images</strong>.</li>
+        <li>Maximum size <strong>2 MB</strong>. Empty files are not allowed.</li>
+      </ul>
+      <p><strong>Your task:</strong> get <strong>5 different kinds of file</strong> accepted that break these rules.</p>
+      <p class="hint">You can make test files with any text editor: save a file, rename it, change its extension. Nothing is uploaded
+        anywhere; the file never leaves your browser.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <label for="file">Profile photo</label>
+      <input id="file" type="file">
+      <div class="msg" id="msg"></div>
+      <img id="preview" alt="Uploaded profile photo preview" hidden>
+    </div>
+
+    <h2>Bad files accepted</h2>
+    <div class="card" id="checks"></div>
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>How does the site decide what kind of file it is? By the name, or by what's inside?</li>
+        <li>Sizes: the smallest possible file, and one a bit over the limit.</li>
+        <li>Some image formats are really text, and text can contain code.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "upload";
+    const CHECKS = [
+      { key: "empty", label: "An empty (0-byte) file" },
+      { key: "big", label: "A file larger than 2 MB" },
+      { key: "double-ext", label: "A double extension like photo.jpg.exe" },
+      { key: "fake", label: "A non-image renamed to .png or .jpg" },
+      { key: "svg", label: "An SVG containing a script" },
+    ];
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    renderChecks(checksEl, ID, CHECKS);
+    const found = key => Progress.mark(ID, key);
+
+    const isPng = b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+    const isJpeg = b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+
+    document.getElementById("file").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const bytes = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+      const text = new TextDecoder().decode(bytes);
+
+      // The validation under test. Deliberate bugs: it looks for the extension anywhere in the name,
+      // allows SVG, compares the size against 2 GB instead of 2 MB, and never looks at the content.
+      const name = file.name.toLowerCase();
+      if (!/\.(jpe?g|png|svg)/.test(name)) return showMsg(msg, "Only JPEG or PNG images are allowed.", "bad");
+      if (file.size > 2 * 1024 * 1024 * 1024) return showMsg(msg, "The file is larger than 2 MB.", "bad");
+
+      const hits = [];
+      if (file.size === 0) hits.push("empty");
+      if (file.size > 2 * 1024 * 1024) hits.push("big");
+      if (!/\.(jpe?g|png|svg)$/.test(name)) hits.push("double-ext");
+      if (/\.(jpe?g|png)$/.test(name) && file.size > 0 && !isPng(bytes) && !isJpeg(bytes)) hits.push("fake");
+      if (/\.svg$/.test(name) && /<script|\son\w+\s*=/i.test(text)) hits.push("svg");
+
+      const fresh = hits.filter(found);
+      renderChecks(checksEl, ID, CHECKS);
+      const preview = document.getElementById("preview");
+      preview.hidden = !(isPng(bytes) || isJpeg(bytes));
+      if (!preview.hidden) preview.src = URL.createObjectURL(file);
+      if (!hits.length) return showMsg(msg, "Photo uploaded. That file follows the rules, so it isn't a finding.", "info");
+      showMsg(msg, fresh.length ? `Accepted, but it shouldn't be: ${fresh.map(k => CHECKS.find(c => c.key === k).label.toLowerCase()).join("; ")}.`
+        : "Accepted, but you already found this kind of file.", fresh.length ? "ok" : "info");
+      e.target.value = "";
+    });
+  </script>
+</body>
+</html>

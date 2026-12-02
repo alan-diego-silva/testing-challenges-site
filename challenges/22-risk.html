@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Would You Test First?</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .feature { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--border); font-weight: 400; margin: 0; }
+    .feature:last-child { border-bottom: 0; }
+    .feature input { margin-top: 5px; }
+    .feature .why { grid-column: 2; font-size: .88rem; color: var(--muted); }
+    .feature.right strong { color: var(--ok); }
+    .feature.wrong strong { color: var(--bad); }
+    .facts { font-size: .88rem; color: var(--muted); }
+  </style>
+</head>
+<body data-page="risk">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>What would you test first?</h1>
+    <p class="lede">You will never have time to test everything. Choosing well is a skill.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> Release 3.0 of the Corner Books shop goes live tomorrow morning. You have <strong>two hours</strong>,
+        enough to test <strong>three</strong> areas properly. Everything else gets a quick look at most.</p>
+      <p><strong>Your task:</strong> pick the three areas where a bug would hurt the most, given what changed and who it affects.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="answers"><div id="features"></div><button class="btn" type="submit">Lock in my three</button></form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>High-risk areas chosen</h2>
+    <div class="card" id="checks"></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "risk";
+    const FEATURES = [
+      { key: "payment", top: true, name: "Checkout payment", facts: "New payment provider this release · every purchase · handles money",
+        why: "Big change + money + every customer. A bug here costs revenue and trust on day one." },
+      { key: "login", top: true, name: "Login", facts: "Rewritten with a new authentication library · every returning customer",
+        why: "If login breaks, nobody can buy. A rewrite means old behaviour may not have survived." },
+      { key: "migration", top: true, name: "Customer accounts", facts: "All accounts moved to a new database overnight · order history, addresses",
+        why: "Data migrations can silently lose or corrupt data, and that's hard to undo." },
+      { key: "search", top: false, name: "Book search", facts: "Used constantly · unchanged for two years · good automated tests",
+        why: "High usage, but no change and good automation: a quick smoke check is enough." },
+      { key: "theme", top: false, name: "Dark theme", facts: "New · optional, off by default · cosmetic",
+        why: "New, but few people will turn it on, and failures are cosmetic." },
+      { key: "covers", top: false, name: "Book cover images", facts: "Now served by a CDN · faster loading",
+        why: "Visible but low impact: a broken image doesn't stop a purchase." },
+      { key: "faq", top: false, name: "FAQ page", facts: "Texts updated by the support team",
+        why: "Text changes; a read-through by support covers it." },
+      { key: "footer", top: false, name: "Footer", facts: "Copyright year updated",
+        why: "Trivial change, trivial impact." },
+    ];
+    const CHECKS = FEATURES.filter(f => f.top).map(f => ({ key: f.key, label: f.name }));
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    renderChecks(checksEl, ID, CHECKS);
+
+    document.getElementById("features").innerHTML = [...FEATURES].sort(() => Math.random() - .5).map(f =>
+      `<label class="feature" id="f-${f.key}"><input type="checkbox" value="${f.key}">
+        <span><strong>${f.name}</strong><br><span class="facts">${f.facts}</span></span>
+        <span class="why" hidden>${f.why}</span></label>`).join("");
+
+    document.getElementById("answers").addEventListener("submit", e => {
+      e.preventDefault();
+      const picked = [...document.querySelectorAll("#features input:checked")];
+      if (picked.length !== 3) return showMsg(msg, `Pick exactly three areas (you have ${picked.length}).`, "bad");
+      let right = 0;
+      document.querySelectorAll(".feature").forEach(el => { el.classList.remove("right", "wrong"); el.querySelector(".why").hidden = true; });
+      for (const input of picked) {
+        const f = FEATURES.find(x => x.key === input.value);
+        const el = document.getElementById("f-" + f.key);
+        el.classList.add(f.top ? "right" : "wrong");
+        el.querySelector(".why").hidden = false;
+        if (f.top) { Progress.mark(ID, f.key); right++; }
+      }
+      renderChecks(checksEl, ID, CHECKS);
+      showMsg(msg, right === 3 ? "Exactly right: big changes, high impact, hard to undo."
+        : `${right} of 3 match. Read why, then try again.`, right === 3 ? "ok" : "info");
+    });
+  </script>
+</body>
+</html>

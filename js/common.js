@@ -37,6 +37,22 @@ const CHALLENGES = [
     reading: [["Falsehoods programmers believe about time", "https://infiniteundo.com/post/25326999628/falsehoods-programmers-believe-about-time"]] },
   { id: "report", file: "15-bug-report.html", title: "Write it up", skill: "Bug reporting", total: 6, video: "",
     reading: [["How to Report Bugs Effectively (Simon Tatham)", "https://www.chiark.greenend.org.uk/~sgtatham/bugs.html"]] },
+  { id: "search", file: "16-search.html", title: "Search that lies", skill: "Search and filter testing", total: 5, video: "",
+    reading: [["Unicode normalization and accent folding (MDN: String.normalize)", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize"]] },
+  { id: "money", file: "17-money.html", title: "Money doesn't add up", skill: "Calculation testing", total: 5, video: "",
+    reading: [["What Every Programmer Should Know About Floating-Point Arithmetic", "https://floating-point-gui.de/"]] },
+  { id: "i18n", file: "18-translation.html", title: "Lost in translation", skill: "Localisation testing", total: 5, video: "",
+    reading: [["Internationalization techniques (W3C)", "https://www.w3.org/International/techniques/authoring-html"]] },
+  { id: "access", file: "19-permissions.html", title: "Who can see this?", skill: "Authorisation testing", total: 4, video: "",
+    reading: [["Testing for Insecure Direct Object References (OWASP WSTG)", "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References"]] },
+  { id: "upload", file: "20-upload.html", title: "The upload", skill: "File upload testing", total: 5, video: "",
+    reading: [["File Upload Cheat Sheet (OWASP)", "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html"]] },
+  { id: "questions", file: "21-questions.html", title: "Ask better questions", skill: "Requirements analysis", total: 6, video: "",
+    reading: [["Requirements analysis (Wikipedia)", "https://en.wikipedia.org/wiki/Requirements_analysis"]] },
+  { id: "risk", file: "22-risk.html", title: "What would you test first?", skill: "Risk-based testing", total: 3, video: "",
+    reading: [["Risk-based testing (Wikipedia)", "https://en.wikipedia.org/wiki/Risk-based_testing"]] },
+  { id: "flaky", file: "23-flaky.html", title: "Flaky!", skill: "Debugging unstable tests", total: 4, video: "",
+    reading: [["Flaky tests at Google and how we mitigate them", "https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html"]] },
 ];
 
 const Store = {

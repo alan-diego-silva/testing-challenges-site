@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flaky!</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .log { margin-top: 16px; }
+    .log h3 { margin: 0 0 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .tag { font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--bad-soft); color: var(--bad); }
+    .verdict { margin-top: 8px; font-size: .9rem; }
+  </style>
+</head>
+<body data-page="flaky">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Flaky!</h1>
+    <p class="lede">A test that passes on Monday and fails on Tuesday, with no code change, teaches the team to ignore red builds.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> This automated test passes most of the time. Over the last week it failed four times. The team
+        suspects the product; you suspect the test.</p>
+      <div class="output">test("member adds a book to the reading list", async ({ page }) => {
+  await loginAs(page, "test-user-07");          // shared account
+  await page.goto("/books/dune");
+  await page.click("text=Add to reading list");
+  await page.waitForTimeout(2000);               // fixed wait
+  await expect(page.locator(".toast")).toHaveText("Added!");
+  await expect(page.locator(".reading-list li")).toHaveCount(1);
+  const due = new Date(); due.setDate(due.getDate() + 14);
+  await expect(page.locator(".due")).toHaveText(due.toISOString().slice(0, 10));
+});</div>
+      <p style="margin-top:10px"><strong>Your task:</strong> read each failure log and pick the most likely cause.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px" id="logs"></div>
+
+    <h2>Causes diagnosed</h2>
+    <div class="card" id="checks"></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "flaky";
+    const CAUSES = {
+      timing: "A fixed wait that is too short on a slow machine",
+      order: "Depends on another test running first",
+      time: "Date calculated in a different time zone than the app",
+      shared: "Shared test data used by parallel runs",
+      product: "A real bug in the product",
+      network: "The network was down",
+    };
+    const LOGS = [
+      { key: "l1", cause: "shared", title: "Run #812 · Tuesday 10:04 · CI pipeline A",
+        text: "✗ expect(locator('.reading-list li')).toHaveCount(1)\n  Expected: 1\n  Received: 2\n\nNote: pipeline B (branch feature/reviews) started at 10:03 with the same job.",
+        why: "Two pipelines logged in as test-user-07 at the same time and both added Dune. Give each run its own account or clean data." },
+      { key: "l2", cause: "timing", title: "Run #815 · Tuesday 16:40 · CI, shared low-cost agent",
+        text: "✗ expect(locator('.toast')).toHaveText('Added!')\n  Received: ''\n\nAgent metrics: CPU 98%, page load 3.4 s (usual 0.8 s). Toast appeared at 2.6 s.",
+        why: "The fixed 2-second wait ended before the toast appeared on a busy machine. Wait for the element instead of a fixed time." },
+      { key: "l3", cause: "time", title: "Run #821 · Wednesday 23:30 UTC · nightly",
+        text: "✗ expect(locator('.due')).toHaveText('2027-03-31')\n  Received: '2027-04-01'\n\nApp server time zone: Europe/Lisbon (UTC+1 in summer).",
+        why: "toISOString() uses UTC, while the app works in Lisbon time; around midnight they are on different dates." },
+      { key: "l4", cause: "order", title: "Run #830 · Thursday 09:12 · developer laptop, single test",
+        text: "Command: npx playwright test reading-list.spec.ts -g \"adds a book\"\n✗ loginAs(page, 'test-user-07')\n  Error: user 'test-user-07' not found\n\nIn the full suite, test 'creates test users' always runs first.",
+        why: "Run alone, the test can't find the user that another test normally creates. Each test should prepare its own data." },
+    ];
+    const CHECKS = LOGS.map((l, i) => ({ key: l.key, label: `Failure ${i + 1}: ${CAUSES[l.cause].toLowerCase()}` }));
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+
+    const options = `<option value="">Choose the most likely cause…</option>` +
+      Object.entries(CAUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+    document.getElementById("logs").innerHTML = LOGS.map((l, i) => `
+      <div class="log"${i === 0 ? ' style="margin-top:0"' : ""}>
+        <h3><span class="tag">FAILED</span> ${l.title}</h3>
+        <div class="output">${escapeHtml(l.text)}</div>
+        <label for="c-${l.key}">Most likely cause</label>
+        <select id="c-${l.key}" data-log="${l.key}">${options}</select>
+        <div class="verdict" id="v-${l.key}"></div>
+      </div>`).join("");
+
+    document.getElementById("logs").addEventListener("change", e => {
+      const l = LOGS.find(x => x.key === e.target.dataset.log);
+      if (!l || !e.target.value) return;
+      const v = document.getElementById("v-" + l.key);
+      if (e.target.value === l.cause) {
+        Progress.mark(ID, l.key);
+        renderChecks(checksEl, ID, CHECKS);
+        v.innerHTML = `<span style="color:var(--ok)">✓ ${escapeHtml(l.why)}</span>`;
+      } else {
+        v.innerHTML = `<span style="color:var(--bad)">Not quite. Look at what the log says about when, where and how the test ran.</span>`;
+      }
+    });
+  </script>
+</body>
+</html>

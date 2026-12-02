@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search That Lies</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="search">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Search that lies</h1>
+    <p class="lede">An empty result list looks like "we don't have it". Sometimes it means "the search is broken".</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> Corner Books has a catalogue of 20 books. Customers search by title or author, filter by genre,
+        sort, and browse five results per page.</p>
+      <p><strong>Your task:</strong> find <strong>5 situations</strong> where the results are wrong or misleading.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="search" autocomplete="off">
+        <div class="row">
+          <div style="flex:1;min-width:200px"><label for="q">Search</label><input id="q" type="text" placeholder="Title or author"></div>
+          <div><label for="genre">Genre</label><select id="genre"><option value="">All</option></select></div>
+          <div><label for="sort">Sort by</label><select id="sort"><option value="title">Title</option><option value="price">Price</option></select></div>
+        </div>
+        <button class="btn" type="submit">Search</button>
+      </form>
+      <p class="hint" id="summary"></p>
+      <table><thead><tr><th>Title</th><th>Author</th><th>Genre</th><th>Price</th></tr></thead><tbody id="results"></tbody></table>
+      <div class="row" style="margin-top:10px" id="pages"></div>
+    </div>
+
+    <h2>Lies uncovered</h2>
+    <div class="card" id="checks"></div>
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Type authors the way customers really do: without accents, with an extra space, in lowercase.</li>
+        <li>Combine features: search, then filter, then sort, then change page. Is the earlier choice still applied?</li>
+        <li>Look carefully at the order of the results after sorting.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "search";
+    const CHECKS = [
+      { key: "accents", label: "Searching without accents finds nothing" },
+      { key: "spaces", label: "A trailing or leading space breaks the search" },
+      { key: "sort-filter", label: "Changing the sort order drops the genre filter" },
+      { key: "page-query", label: "Page 2 forgets the search term" },
+      { key: "text-sort", label: "Prices are sorted as text (€10 before €9)" },
+    ];
+    const BOOKS = [
+      ["Blindness", "José Saramago", "Fiction", 9.5], ["The Gospel According to Jesus Christ", "José Saramago", "Fiction", 11],
+      ["Invisible Cities", "Italo Calvino", "Fiction", 7], ["If on a Winter's Night a Traveller", "Italo Calvino", "Fiction", 8.5],
+      ["The Book of Disquiet", "Fernando Pessoa", "Poetry", 12], ["Message", "Fernando Pessoa", "Poetry", 6],
+      ["One Hundred Years of Solitude", "Gabriel García Márquez", "Fiction", 10], ["Love in the Time of Cholera", "Gabriel García Márquez", "Fiction", 9],
+      ["The Left Hand of Darkness", "Ursula K. Le Guin", "Science fiction", 8], ["The Dispossessed", "Ursula K. Le Guin", "Science fiction", 13],
+      ["Sapiens", "Yuval Noah Harari", "History", 15], ["The Silk Roads", "Peter Frankopan", "History", 14],
+      ["Leaves of Grass", "Walt Whitman", "Poetry", 5], ["Ficciones", "Jorge Luis Borges", "Fiction", 9.9],
+      ["Solaris", "Stanisław Lem", "Science fiction", 7.5], ["Dune", "Frank Herbert", "Science fiction", 10.5],
+      ["The Guns of August", "Barbara W. Tuchman", "History", 12.5], ["Ariel", "Sylvia Plath", "Poetry", 8],
+      ["Kindred", "Octavia E. Butler", "Science fiction", 9], ["Things Fall Apart", "Chinua Achebe", "Fiction", 6.5],
+    ].map(([title, author, genre, price]) => ({ title, author, genre, price }));
+    const genres = [...new Set(BOOKS.map(b => b.genre))].sort();
+    document.getElementById("genre").innerHTML += genres.map(g => `<option>${g}</option>`).join("");
+
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+    const found = key => { if (Progress.mark(ID, key)) renderChecks(checksEl, ID, CHECKS); };
+    const fold = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const $ = id => document.getElementById(id);
+    let page = 1;
+
+    // The search under test. Deliberate bugs: no accent folding, no trimming, sort resets the genre,
+    // pagination re-runs the query without the search term, prices sorted as strings.
+    function run(trigger) {
+      const raw = $("q").value, genre = $("genre").value, sort = $("sort").value;
+      let effectiveQuery = raw, effectiveGenre = genre;
+      if (trigger === "sort" && genre) { effectiveGenre = ""; $("genre").value = ""; }
+      if (trigger === "page" && page > 1) effectiveQuery = "";
+
+      let list = BOOKS.filter(b => !effectiveGenre || b.genre === effectiveGenre);
+      if (effectiveQuery) list = list.filter(b => (b.title + " " + b.author).toLowerCase().includes(effectiveQuery.toLowerCase()));
+      list.sort(sort === "price" ? (a, b) => ("€" + a.price).localeCompare("€" + b.price) : (a, b) => a.title.localeCompare(b.title));
+
+      // What a correct search would return, used only to notice the bugs.
+      const intended = BOOKS.filter(b => (!genre || b.genre === genre)
+        && (!raw.trim() || fold(b.title + " " + b.author).includes(fold(raw.trim()))));
+      if (raw && raw === raw.trim() && list.length === 0 && intended.length) found("accents");
+      if (raw && raw !== raw.trim() && list.length === 0 && intended.length) found("spaces");
+      if (trigger === "sort" && genre) found("sort-filter");
+      if (trigger === "page" && page > 1 && raw.trim()) found("page-query");
+      if (sort === "price" && list.some(b => b.price >= 10) && list.some(b => b.price < 10)) found("text-sort");
+
+      const pages = Math.max(1, Math.ceil(list.length / 5));
+      page = Math.min(page, pages);
+      $("summary").textContent = list.length ? `${list.length} result${list.length > 1 ? "s" : ""}` : "No books match your search.";
+      $("results").innerHTML = list.slice((page - 1) * 5, page * 5).map(b =>
+        `<tr><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.author)}</td><td>${b.genre}</td><td>€${b.price}</td></tr>`).join("");
+      $("pages").innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) =>
+        `<button class="btn small ${i + 1 === page ? "" : "secondary"}" type="button" data-page="${i + 1}">${i + 1}</button>`).join("") : "";
+    }
+
+    $("search").addEventListener("submit", e => { e.preventDefault(); page = 1; run("search"); });
+    $("genre").addEventListener("change", () => { page = 1; run("genre"); });
+    $("sort").addEventListener("change", () => { page = 1; run("sort"); });
+    $("pages").addEventListener("click", e => { if (e.target.dataset.page) { page = +e.target.dataset.page; run("page"); } });
+    run("init");
+  </script>
+</body>
+</html>
