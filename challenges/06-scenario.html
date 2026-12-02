@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tell a Testing Story</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="scenario">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow">Challenge 6 · Scenario testing</div>
+    <h1>Tell a testing story</h1>
+    <p class="lede">Scenarios are stories about how people really use a product. Practise inventing them under time pressure.</p>
+
+    <div class="spec">
+      <p><strong>Your task:</strong> in <strong>20 minutes</strong>, write a short story (at least 80 words, in English) that
+        makes sense and uses all four terms below. It should read like something that could happen on a real project.</p>
+      <p>Your terms: <span id="terms"></span></p>
+      <p class="hint">The page checks the length and that each term appears. Whether the story makes sense is up to you, or
+        a colleague you show it to.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="row" style="justify-content:space-between">
+        <strong>Time left: <span id="timer">20:00</span></strong>
+        <span class="row">
+          <button class="btn small" type="button" id="start">Start timer</button>
+          <button class="btn small secondary" type="button" id="new-terms">New terms</button>
+        </span>
+      </div>
+      <label for="story">Your scenario <span class="hint" id="count">0 words</span></label>
+      <textarea id="story" disabled placeholder="Start the timer to begin writing."></textarea>
+      <button class="btn" type="button" id="submit" disabled>Submit story</button>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>Result</h2>
+    <div class="card" id="checks"></div>
+    <div class="card" id="saved" hidden><h3 style="margin-top:0">Your last accepted story</h3><div class="output" id="saved-text"></div></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "scenario";
+    const POOL = ["Product Owner", "boundary value analysis", "conference", "context-driven testing", "regression",
+      "release candidate", "test charter", "production incident", "accessibility", "pair testing", "flaky test",
+      "user story", "risk", "exploratory session", "performance", "rollback", "acceptance criteria", "test environment",
+      "bug advocacy", "customer support"];
+    const CHECKS = [{ key: "done", label: "A complete story using all four terms" }];
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    const story = document.getElementById("story");
+    const startBtn = document.getElementById("start");
+    const submitBtn = document.getElementById("submit");
+    let terms = [], timer = null, endsAt = 0;
+
+    const words = t => (t.trim().match(/\S+/g) || []).length;
+    function pickTerms() {
+      terms = [...POOL].sort(() => Math.random() - .5).slice(0, 4);
+      document.getElementById("terms").innerHTML = terms.map(t => `<code>${escapeHtml(t)}</code>`).join(" · ");
+    }
+    function showSaved() {
+      const s = Store.read("scenario-story", null);
+      document.getElementById("saved").hidden = !s;
+      if (s) document.getElementById("saved-text").textContent = `Terms: ${s.terms.join(", ")}\n\n${s.text}`;
+    }
+    function stop(text, kind) {
+      clearInterval(timer); timer = null;
+      story.disabled = true; submitBtn.disabled = true; startBtn.disabled = false;
+      showMsg(msg, text, kind);
+    }
+
+    pickTerms();
+    renderChecks(checksEl, ID, CHECKS);
+    showSaved();
+
+    document.getElementById("new-terms").onclick = () => { if (!timer) pickTerms(); };
+    story.addEventListener("input", () => document.getElementById("count").textContent = `${words(story.value)} words`);
+
+    startBtn.onclick = () => {
+      endsAt = Date.now() + 20 * 60000;
+      story.disabled = false; submitBtn.disabled = false; startBtn.disabled = true;
+      story.focus();
+      msg.className = "msg";
+      timer = setInterval(() => {
+        const left = Math.max(0, endsAt - Date.now());
+        document.getElementById("timer").textContent =
+          `${String(Math.floor(left / 60000)).padStart(2, "0")}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
+        if (!left) stop("Time is up. Start again with new terms when you are ready.", "bad");
+      }, 250);
+    };
+
+    submitBtn.onclick = () => {
+      const text = story.value;
+      const missing = terms.filter(t => !text.toLowerCase().includes(t.toLowerCase()));
+      if (missing.length) return showMsg(msg, `Still missing: ${missing.join(", ")}.`, "bad");
+      if (words(text) < 80) return showMsg(msg, `Only ${words(text)} words. Aim for at least 80.`, "bad");
+      Progress.mark(ID, "done");
+      Store.write("scenario-story", { terms, text });
+      renderChecks(checksEl, ID, CHECKS);
+      showSaved();
+      stop("Story accepted! Read it to a colleague: does it describe something that could really happen?", "ok");
+    };
+  </script>
+</body>
+</html>

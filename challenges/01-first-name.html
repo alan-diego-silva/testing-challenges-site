@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One Field, Many Tests</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="first-name">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow">Challenge 1 · Test idea generation</div>
+    <h1>One field, many tests</h1>
+    <p class="lede">A single text box hides more test ideas than most people expect. How many can you find?</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> A neighbourhood book club is opening online sign-ups. New members fill in a short form
+        and receive a username by e-mail.</p>
+      <ul>
+        <li>Only the <strong>First name</strong> field is testable for now. It is required and holds up to 30 characters.</li>
+        <li>Every value you submit is classified against a list of 18 test ideas.</li>
+        <li>Out of scope: other browsers, zoom, offensive words, very large payloads and automation tools.</li>
+      </ul>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="signup" autocomplete="off">
+        <label for="first">First name <span class="hint">(required, max 30)</span></label>
+        <input id="first" type="text" maxlength="30">
+        <label for="last">Last name</label>
+        <input id="last" type="text" value="Moreau" disabled>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" value="reader@example.com" disabled>
+        <button class="btn" type="submit">Join the club</button>
+      </form>
+      <div class="msg" id="msg"></div>
+      <div class="output" id="confirm" hidden></div>
+    </div>
+
+    <h2>Test ideas found</h2>
+    <div class="card" id="checks"></div>
+
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Think about length: the smallest, the largest, and one past the largest. The page limits typing, but is that the only limit?</li>
+        <li>Real names are messy. People from different countries and families write them differently.</li>
+        <li>What would an attacker type into a text box?</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "first-name";
+    const CHECKS = [
+      { key: "typical", label: "A typical valid name", test: v => /^\p{L}{2,29}$/u.test(v) },
+      { key: "empty", label: "Empty value", test: v => v === "" },
+      { key: "spaces", label: "Only spaces", test: v => v.length > 0 && v.trim() === "" },
+      { key: "trim", label: "Leading or trailing spaces", test: v => v.trim() !== "" && v !== v.trim() },
+      { key: "one", label: "A single character", test: v => v.length === 1 && v.trim() !== "" },
+      { key: "max", label: "Exactly 30 characters", test: v => [...v].length === 30 },
+      { key: "over", label: "More than 30 characters", test: v => [...v].length > 30 },
+      { key: "digits", label: "Digits in a name", test: v => /\d/.test(v) },
+      { key: "symbols", label: "Symbols (!@#$%…)", test: v => /[!@#$%^&*()_+=\[\]{}|\\:;"?/~`]/.test(v) && !/[<>]/.test(v) },
+      { key: "accents", label: "Accented letters (é, ã, ü…)", test: v => /[À-ÖØ-öø-ÿĀ-ž]/.test(v) },
+      { key: "script", label: "A non-Latin script", test: v => /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Han}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Devanagari}\p{Script=Thai}]/u.test(v) },
+      { key: "hyphen", label: "Hyphenated name", test: v => /\p{L}-\p{L}/u.test(v) },
+      { key: "apostrophe", label: "Apostrophe in a name", test: v => /\p{L}['’]\p{L}/u.test(v) },
+      { key: "html", label: "HTML markup", test: v => /<\/?[a-z][^>]*>/i.test(v) && !/<script|on\w+\s*=|javascript:/i.test(v) },
+      { key: "xss", label: "Script injection", test: v => /<script|on\w+\s*=|javascript:/i.test(v) },
+      { key: "sql", label: "SQL injection", test: v => /('|")\s*(or|and)\s|;\s*(drop|delete|insert|update|select)\b|--|\bunion\s+select\b/i.test(v) },
+      { key: "emoji", label: "Emoji", test: v => /\p{Extended_Pictographic}/u.test(v) },
+      { key: "two-words", label: "Two names with a space", test: v => /^\s*\p{L}+\s+\p{L}+\s*$/u.test(v) },
+    ];
+
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    const confirmEl = document.getElementById("confirm");
+    renderChecks(checksEl, ID, CHECKS);
+
+    document.getElementById("signup").addEventListener("submit", e => {
+      e.preventDefault();
+      const v = document.getElementById("first").value;
+      const hits = CHECKS.filter(c => c.test(v));
+      const fresh = hits.filter(c => Progress.mark(ID, c.key));
+      renderChecks(checksEl, ID, CHECKS);
+
+      if (fresh.length) showMsg(msg, `New test idea${fresh.length > 1 ? "s" : ""}: ${fresh.map(c => c.label).join(", ")}`, "ok");
+      else if (hits.length) showMsg(msg, "You already covered this idea. Try something different.", "info");
+      else showMsg(msg, "This value doesn't match a new test idea. Vary one thing at a time.", "info");
+
+      // The confirmation mimics the real system, quirks included: it trusts the raw input.
+      confirmEl.hidden = v.trim() === "";
+      confirmEl.textContent = `Welcome to the club, ${v}!\nYour username is ${v.replace(/\s/g, "_").toLowerCase()}.moreau\nA password is on its way to reader@example.com.`;
+    });
+  </script>
+</body>
+</html>

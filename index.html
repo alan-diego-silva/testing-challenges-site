@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Testing Challenges</title>
+  <meta name="description" content="Nine hands-on exercises for software testers: test ideas, boundaries, test data, state transitions and bug hunting.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="home">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow">Practice for testers</div>
+    <h1>Testing Challenges</h1>
+    <p class="lede">Nine short exercises that train the thinking behind good testing: finding test ideas, probing boundaries,
+      designing data and hunting bugs. Everything runs in your browser, no account needed.</p>
+
+    <div class="grid" id="challenge-grid"></div>
+
+    <h2>How it works</h2>
+    <ul>
+      <li>Each challenge checks your input as you go and shows which test ideas you have covered.</li>
+      <li>Hidden checks stay hidden until you find them, so there is always something left to discover.</li>
+      <li>Your progress is stored only in this browser. <button class="reset-link" id="reset-all" type="button">Reset all progress</button></li>
+      <li>Please test by hand: the point is the thinking, not the tooling.</li>
+    </ul>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="js/common.js"></script>
+  <script>
+    const grid = document.getElementById("challenge-grid");
+    grid.innerHTML = CHALLENGES.map((c, i) => {
+      const n = Progress.found(c.id).size;
+      const status = n === 0 ? "Not started" : n >= c.total ? "✓ Completed" : `${n} of ${c.total} found`;
+      return `<a class="card challenge-card" href="challenges/${c.file}">
+        <span class="num">Challenge ${i + 1}</span>
+        <span class="title">${c.title}</span>
+        <span class="skill">${c.skill}</span>
+        <span class="status">${status}</span></a>`;
+    }).join("");
+    document.getElementById("reset-all").onclick = () => {
+      if (confirm("Reset progress for all challenges?")) { Store.clearAll(); location.reload(); }
+    };
+  </script>
+</body>
+</html>

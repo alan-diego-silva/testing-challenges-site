@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When the Tracker Is Down</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="dependency">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow">Challenge 4 · Testing failing dependencies</div>
+    <h1>When the tracker is down</h1>
+    <p class="lede">Modern pages lean on third-party services. A good tester asks what happens when one of them disappears.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> The book club sign-up page now reports every registration to an external visitor tracker
+        (browser and time of sign-up). Marketing loves it.</p>
+      <p><strong>Requirement:</strong> registration must work whether or not the tracker is available.</p>
+      <p><strong>Your task:</strong> make the tracker unavailable and check the requirement. There are two different ways
+        the tracker can fail, and each one affects the page differently.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <p class="hint" style="margin-top:0">Tracker status when the page loaded: <strong id="tracker-status"></strong></p>
+      <form id="signup" autocomplete="off">
+        <label for="first">First name</label>
+        <input id="first" type="text" required maxlength="30">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" required>
+        <button class="btn" type="submit" id="submit">Join the club</button>
+      </form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>Failures uncovered</h2>
+    <div class="card" id="checks"></div>
+
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Open the developer tools (<kbd>F12</kbd>) and look at the Network tab while the page loads and while you submit.</li>
+        <li>Most browsers can block a single request URL, or simulate being offline.</li>
+        <li>A service can be missing from the start, or stop answering later.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script src="../js/tracker.js"></script>
+  <script>
+    const ID = "dependency";
+    const CHECKS = [
+      { key: "script-missing", label: "Sign-up silently breaks when the tracker script never loads" },
+      { key: "endpoint-down", label: "Sign-up hangs forever when the tracker stops answering" },
+    ];
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    const button = document.getElementById("submit");
+    renderChecks(checksEl, ID, CHECKS);
+    document.getElementById("tracker-status").textContent = window.Tracker ? "loaded" : "not loaded";
+
+    function found(key) {
+      Progress.mark(ID, key);
+      renderChecks(checksEl, ID, CHECKS);
+    }
+
+    // The production code under test. Its bugs are deliberate: it assumes the tracker always exists
+    // and waits for the tracker before confirming the registration.
+    async function register(first, email) {
+      await Tracker.send({ event: "signup", browser: navigator.userAgent });
+      return { username: first.toLowerCase().replace(/\s+/g, "_") };
+    }
+
+    document.getElementById("signup").addEventListener("submit", async e => {
+      e.preventDefault();
+      button.disabled = true;
+      button.textContent = "Creating your account…";
+      msg.className = "msg";
+      try {
+        const user = await register(document.getElementById("first").value, document.getElementById("email").value);
+        showMsg(msg, `Welcome aboard! Your username is ${user.username}.`, "ok");
+        button.disabled = false;
+        button.textContent = "Join the club";
+      } catch (err) {
+        // What the user sees: nothing (missing script) or an endless spinner (endpoint down).
+        if (err instanceof ReferenceError || err instanceof TypeError) {
+          button.disabled = false;
+          button.textContent = "Join the club";
+          found("script-missing");
+        } else {
+          found("endpoint-down");
+        }
+      }
+    });
+  </script>
+</body>
+</html>

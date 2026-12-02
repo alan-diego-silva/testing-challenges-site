@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bug Hunt: First Build</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .app { border: 2px dashed var(--border); border-radius: var(--radius); padding: 20px; }
+    .app-title { font-weight: 700; font-size: 1.2rem; margin: 0 0 4px; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+    #reveal li { margin-bottom: 4px; }
+  </style>
+</head>
+<body data-page="bug-hunt">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow">Challenge 9 · Exploratory testing</div>
+    <h1>Bug hunt: first build</h1>
+    <p class="lede">A brand-new build lands on your desk. Explore it, find what's broken, and report what matters most.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> You are the tester for <em>Garage Help</em>, an app that connects drivers whose car broke
+        down with the nearest available mechanic. Drivers get an account at a partner gas station and then log in.</p>
+      <ul>
+        <li>This first build contains only the login page and an admin form to create test users.</li>
+        <li>The product must be available in <strong>English, French, Italian and German</strong>.</li>
+        <li>Out of scope: performance.</li>
+      </ul>
+      <p><strong>Your task:</strong> explore, then report your <strong>top 5</strong> bugs or open questions. There are
+        at least 17 problems planted in this build; the page notices 12 of them when you trigger them.</p>
+    </div>
+
+    <div class="two" style="margin-top:20px">
+      <div class="card">
+        <h3 style="margin-top:0">Admin: create test users</h3>
+        <label for="c-user">Username</label><input id="c-user" type="text" maxlength="20">
+        <label for="c-pass">Password</label><input id="c-pass" type="text" maxlength="20">
+        <label for="c-first">First name</label><input id="c-first" type="text">
+        <label for="c-last">Last name</label><input id="c-last" type="text">
+        <button class="btn secondary" type="button" id="create">Create user</button>
+        <div class="msg" id="create-msg"></div>
+      </div>
+
+      <div class="app">
+        <p class="app-title" id="t-title">Garage Help</p>
+        <p class="hint" id="t-tagline" style="margin-top:0">Help is one tap away.</p>
+        <div id="login-box">
+          <label for="l-user" id="t-user">Username</label>
+          <input id="l-user" type="text" tabindex="1">
+          <label for="l-pass" id="t-pass">Pasword</label>
+          <input id="l-pass" type="password" maxlength="8" tabindex="3">
+          <label style="font-weight:400"><input type="checkbox" id="remember" tabindex="4"> <span id="t-remember">Remember me</span></label>
+          <label for="lang" id="t-lang">Language</label>
+          <select id="lang" tabindex="2">
+            <option value="en">English</option><option value="fr">Français</option>
+            <option value="it">Italiano</option><option value="el">Ελληνικά</option>
+          </select>
+          <div><button class="btn" type="button" id="login" tabindex="5">Log ni</button></div>
+        </div>
+        <div id="welcome" hidden><p id="welcome-text"></p><button class="btn secondary" type="button" id="logout">Log out</button></div>
+        <div class="msg" id="login-msg"></div>
+      </div>
+    </div>
+
+    <h2>Bugs the page noticed</h2>
+    <div class="card" id="checks"></div>
+
+    <h2>Your report</h2>
+    <div class="card">
+      <label for="report">Your top 5 bugs or open issues, most important first</label>
+      <textarea id="report" placeholder="1. ...&#10;2. ...&#10;3. ...&#10;4. ...&#10;5. ..."></textarea>
+      <button class="btn" type="button" id="submit-report">Submit report</button>
+      <div class="msg" id="report-msg"></div>
+      <div id="reveal" hidden>
+        <h3>Every problem planted in this build</h3>
+        <p class="hint">Compare with your report. Which ones would hurt real drivers most?</p>
+        <ol id="reveal-list"></ol>
+      </div>
+    </div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "bug-hunt";
+    const CHECKS = [
+      { key: "lang-greek", label: "Greek is offered, German is missing" },
+      { key: "french-partial", label: "French translation is incomplete" },
+      { key: "enumeration", label: "Error message reveals which usernames exist" },
+      { key: "duplicate-case", label: "Usernames differing only in case can't both log in" },
+      { key: "spaces", label: "Spaces around a username are stored as-is" },
+      { key: "long-password", label: "Passwords over 8 characters can never log in" },
+      { key: "empty-password", label: "Users can be created without a password" },
+      { key: "reload-loss", label: "Created users disappear after a page reload" },
+      { key: "no-lockout", label: "No lockout; attempts left goes negative" },
+      { key: "wrong-name", label: "Welcome message greets the wrong person" },
+      { key: "paste-blocked", label: "Pasting into the password field is blocked" },
+      { key: "enter-key", label: "Enter doesn't submit the login" },
+    ];
+    const EXTRA = [
+      "The admin form shows the password in plain text.",
+      "Typos in the interface: \"Pasword\" and \"Log ni\".",
+      "Keyboard tab order jumps from Username to Language and back to Password.",
+      "\"Remember me\" has no effect at all.",
+      "The language selector sits below the form, so users must fill it in before they can read it.",
+    ];
+    const T = {
+      en: { title: "Garage Help", tagline: "Help is one tap away.", user: "Username", pass: "Pasword", remember: "Remember me", lang: "Language", login: "Log ni" },
+      fr: { title: "Garage Help", tagline: "L'aide est à portée de main.", user: "Nom d'utilisateur", pass: "Mot de passe", remember: "Remember me", lang: "Langue", login: "Log ni" },
+      it: { title: "Garage Help", tagline: "L'aiuto è a portata di mano.", user: "Nome utente", pass: "Password", remember: "Ricordami", lang: "Lingua", login: "Accedi" },
+      el: { title: "Garage Help", tagline: "Η βοήθεια είναι ένα άγγιγμα μακριά.", user: "Όνομα χρήστη", pass: "Κωδικός", remember: "Να με θυμάσαι", lang: "Γλώσσα", login: "Σύνδεση" },
+    };
+
+    const checksEl = document.getElementById("checks");
+    const $ = id => document.getElementById(id);
+    let users = [];          // the "database" lives in memory only (bug)
+    let lastCreated = null;
+    let fails = 0;
+
+    function found(key) {
+      if (Progress.mark(ID, key)) renderChecks(checksEl, ID, CHECKS);
+    }
+    renderChecks(checksEl, ID, CHECKS);
+
+    $("create").onclick = () => {
+      const u = { username: $("c-user").value, password: $("c-pass").value, first: $("c-first").value, last: $("c-last").value };
+      const msg = $("create-msg");
+      if (!u.username.trim()) return showMsg(msg, "Username is required.", "bad");
+      if (users.some(x => x.username === u.username)) return showMsg(msg, "That username already exists.", "bad");
+      if (users.some(x => x.username.toLowerCase() === u.username.toLowerCase())) found("duplicate-case");
+      if (u.username !== u.username.trim()) found("spaces");
+      if (!u.password) found("empty-password");
+      users.push(u);
+      lastCreated = u;
+      const remembered = new Set(Store.read("bughunt-names", []));
+      remembered.add(u.username.toLowerCase());
+      Store.write("bughunt-names", [...remembered]);
+      showMsg(msg, `User "${u.username}" written to the database.`, "ok");
+      ["c-user", "c-pass", "c-first", "c-last"].forEach(id => $(id).value = "");
+    };
+
+    function login() {
+      const name = $("l-user").value, pass = $("l-pass").value, msg = $("login-msg");
+      const user = users.find(u => u.username.toLowerCase() === name.toLowerCase());
+      if (!user) {
+        found("enumeration");
+        if (Store.read("bughunt-names", []).includes(name.toLowerCase())) found("reload-loss");
+        return showMsg(msg, "User does not exist.", "bad");
+      }
+      if (user.password !== pass) {
+        if (user.password.length > 8 && user.password.startsWith(pass)) found("long-password");
+        fails++;
+        if (fails > 5) found("no-lockout");
+        return showMsg(msg, `Wrong password. Attempts left: ${5 - fails}`, "bad");
+      }
+      fails = 0;
+      msg.className = "msg";
+      if (lastCreated !== user) found("wrong-name");
+      $("welcome-text").textContent = `Welcome back, ${lastCreated.first || lastCreated.username}! Searching for mechanics near you…`;
+      $("login-box").hidden = true;
+      $("welcome").hidden = false;
+    }
+
+    $("login").onclick = login;
+    $("logout").onclick = () => { $("login-box").hidden = false; $("welcome").hidden = true; $("l-pass").value = ""; };
+    ["l-user", "l-pass"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") found("enter-key"); }));
+    $("l-pass").addEventListener("paste", e => { e.preventDefault(); found("paste-blocked"); });
+
+    $("lang").onchange = e => {
+      const t = T[e.target.value];
+      $("t-title").textContent = t.title; $("t-tagline").textContent = t.tagline; $("t-user").textContent = t.user;
+      $("t-pass").textContent = t.pass; $("t-remember").textContent = t.remember; $("t-lang").textContent = t.lang;
+      $("login").textContent = t.login;
+      if (e.target.value === "el") found("lang-greek");
+      if (e.target.value === "fr") found("french-partial");
+    };
+
+    $("submit-report").onclick = () => {
+      if ($("report").value.trim().split(/\n+/).filter(l => l.trim()).length < 3)
+        return showMsg($("report-msg"), "Write down at least a few bugs first, one per line.", "bad");
+      $("report-msg").className = "msg";
+      $("reveal-list").innerHTML = [...CHECKS.map(c => c.label + "."), ...EXTRA].map(t => `<li>${escapeHtml(t)}</li>`).join("");
+      $("reveal").hidden = false;
+      Store.write("bughunt-report", $("report").value);
+    };
+    $("report").value = Store.read("bughunt-report", "");
+  </script>
+</body>
+</html>

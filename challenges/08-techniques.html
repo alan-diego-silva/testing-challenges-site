@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Name That Technique</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .clue { display: grid; grid-template-columns: 2rem 1fr; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .clue:last-child { border-bottom: 0; }
+    .clue .n { color: var(--muted); font-weight: 700; }
+    .clue input { max-width: 340px; text-transform: uppercase; letter-spacing: .05em; }
+    .clue input.right { border-color: var(--ok); background: var(--ok-soft); }
+    .clue input.wrong { border-color: var(--bad); }
+  </style>
+</head>
+<body data-page="techniques">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow">Challenge 8 · Testing vocabulary</div>
+    <h1>Name that technique</h1>
+    <p class="lede">Knowing the names of techniques helps you explain your testing and pick the right tool for a problem.</p>
+
+    <div class="spec">
+      <p><strong>Your task:</strong> name the technique described by each clue. The number in brackets is the letter count,
+        ignoring spaces and hyphens. Some answers end with "testing", some don't.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="quiz" autocomplete="off"><div id="clues"></div>
+        <button class="btn" type="submit">Check answers</button></form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>Techniques named</h2>
+    <div class="card" id="checks"></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "techniques";
+    const CLUES = [
+      ["Splitting the possible inputs into groups that the system should treat the same way, then testing one value per group.", ["equivalence partitioning", "equivalence class partitioning"]],
+      ["Testing the values right at, just below and just above the limits of a valid range.", ["boundary value analysis", "boundary value testing", "boundary testing"]],
+      ["Listing combinations of conditions and the action each combination should trigger, then testing each column.", ["decision table testing"]],
+      ["Covering every possible pair of parameter values at least once, without testing all combinations.", ["pairwise testing", "all pairs testing"]],
+      ["Checking how a system moves between its states, including transitions that should not be allowed.", ["state transition testing"]],
+      ["Learning about the product, designing tests and running them at the same time, guided by what you discover.", ["exploratory testing"]],
+      ["Re-running existing tests after a change to make sure nothing that used to work is now broken.", ["regression testing"]],
+      ["A quick, broad check that a new build works well enough to be worth testing in depth.", ["smoke testing", "build verification testing"]],
+      ["A narrow, quick check that one specific fix or area works after a change.", ["sanity testing"]],
+      ["Feeding large amounts of random or malformed input to a program to make it crash.", ["fuzz testing", "fuzzing"]],
+      ["Testing done by or for the customer to decide whether the product meets their needs and can be released.", ["acceptance testing", "user acceptance testing"]],
+      ["Using experience of where mistakes usually happen to aim tests at the most likely defects.", ["error guessing"]],
+    ];
+    const norm = s => s.toLowerCase().replace(/[\s\-]/g, "");
+    const CHECKS = CLUES.map((c, i) => ({ key: String(i), label: c[1][0].replace(/\b\w/g, l => l.toUpperCase()) }));
+
+    document.getElementById("clues").innerHTML = CLUES.map(([clue, answers], i) => `
+      <div class="clue"><span class="n">${i + 1}</span>
+        <div><label for="a${i}" style="font-weight:400;margin:0 0 6px">${clue} <span class="hint">(${norm(answers[0]).length})</span></label>
+        <input id="a${i}" type="text" spellcheck="false"></div></div>`).join("");
+
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    function fill() {
+      const found = Progress.found(ID);
+      CLUES.forEach(([, answers], i) => {
+        const input = document.getElementById("a" + i);
+        if (found.has(String(i))) { input.value = answers[0]; input.className = "right"; input.readOnly = true; }
+        else { input.readOnly = false; input.className = ""; }
+      });
+    }
+    const draw = () => { renderChecks(checksEl, ID, CHECKS, () => setTimeout(fill)); fill(); };
+    draw();
+
+    document.getElementById("quiz").addEventListener("submit", e => {
+      e.preventDefault();
+      let right = 0, wrong = 0;
+      CLUES.forEach(([, answers], i) => {
+        const input = document.getElementById("a" + i);
+        if (!input.value.trim() || input.readOnly) return;
+        if (answers.map(norm).includes(norm(input.value))) { Progress.mark(ID, String(i)); right++; }
+        else { input.className = "wrong"; wrong++; }
+      });
+      draw();
+      document.querySelectorAll(".clue input").forEach((el, i) => {
+        if (!el.readOnly && el.value.trim() && !CLUES[i][1].map(norm).includes(norm(el.value))) el.className = "wrong";
+      });
+      const total = Progress.found(ID).size;
+      showMsg(msg, total === CLUES.length ? "All twelve! You know your techniques."
+        : `${right} new correct, ${wrong} not quite. ${total} of ${CLUES.length} solved.`, right ? "ok" : "info");
+    });
+  </script>
+</body>
+</html>

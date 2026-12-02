@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auctions Out of Order</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: .8rem; font-weight: 600; background: var(--surface-2); }
+    .badge.saved { color: var(--muted); }
+    .badge.running { background: var(--accent-soft); color: var(--accent); }
+    .badge.finished { background: var(--ok-soft); color: var(--ok); }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body data-page="states">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow">Challenge 7 · State transition testing</div>
+    <h1>Auctions out of order</h1>
+    <p class="lede">Systems that move things through states often forget to re-check the state at the moment of an action.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> A small online auction tool. Each auction moves through three states:</p>
+      <ul>
+        <li><strong>Saved</strong>: waiting for its start time. It can be deleted.</li>
+        <li><strong>In progress</strong>: accepting bids. It can be neither deleted nor archived.</li>
+        <li><strong>Finished</strong>: its end time has passed. It can be archived.</li>
+      </ul>
+      <p><strong>Your task:</strong> break the rules. Manage to <strong>delete</strong> an auction that is in progress, and
+        to <strong>archive</strong> an auction that is in progress.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="new-auction" autocomplete="off">
+        <label for="item">What you are selling</label>
+        <input id="item" type="text" required maxlength="60">
+        <label for="desc">Description</label>
+        <input id="desc" type="text" required maxlength="120">
+        <div class="row">
+          <div><label for="start">Start time</label><input id="start" type="datetime-local" required></div>
+          <div><label for="end">End time</label><input id="end" type="datetime-local" required></div>
+        </div>
+        <button class="btn" type="submit">Add auction</button>
+      </form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">Auctions</h3><span class="hint">Now: <strong id="clock"></strong></span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Item</th><th>Start</th><th>End</th><th>State</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p class="hint" id="archived"></p>
+    </div>
+
+    <h2>Rules broken</h2>
+    <div class="card" id="checks"></div>
+
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Short auctions are your friend: start one a minute from now and watch it change state.</li>
+        <li>Does everything on the screen update when a state changes, or only some of it?</li>
+        <li>Times have a date part too. Does every check look at both?</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "states";
+    const CHECKS = [
+      { key: "delete-running", label: "Deleted an auction in progress" },
+      { key: "archive-running", label: "Archived an auction in progress" },
+    ];
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    let auctions = [], archived = [], nextId = 1;
+
+    const pad = n => String(n).padStart(2, "0");
+    const toInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const show = t => new Date(t).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    const hhmm = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+
+    function state(a, now = Date.now()) {
+      if (now < a.start) return "saved";
+      if (now < a.end) return "running";
+      return "finished";
+    }
+    const LABEL = { saved: "Saved", running: "In progress", finished: "Finished" };
+
+    // Production code under test. Two deliberate bugs:
+    // 1. Action buttons are decided when the table is drawn; the timer only refreshes the state badges.
+    // 2. "Can archive" compares only the clock time of the end, ignoring the date.
+    function canArchive(a) {
+      return state(a) !== "saved" && hhmm(a.end) <= hhmm(Date.now());
+    }
+
+    function render() {
+      const rows = document.getElementById("rows");
+      rows.innerHTML = auctions.length ? "" : `<tr><td colspan="5" class="hint">No auctions yet.</td></tr>`;
+      for (const a of auctions) {
+        const s = state(a);
+        const action = s === "saved" ? `<button class="btn small secondary" data-delete="${a.id}">Delete</button>`
+          : canArchive(a) ? `<button class="btn small secondary" data-archive="${a.id}">Archive</button>` : "";
+        rows.insertAdjacentHTML("beforeend", `<tr>
+          <td><strong>${escapeHtml(a.item)}</strong><br><span class="hint">${escapeHtml(a.desc)}</span></td>
+          <td>${show(a.start)}</td><td>${show(a.end)}</td>
+          <td><span class="badge ${s}" data-badge="${a.id}">${LABEL[s]}</span></td><td>${action}</td></tr>`);
+      }
+      document.getElementById("archived").textContent = archived.length ? `Archived: ${archived.map(a => a.item).join(", ")}` : "";
+    }
+
+    function tick() {
+      document.getElementById("clock").textContent = new Date().toLocaleTimeString();
+      for (const a of auctions) {
+        const badge = document.querySelector(`[data-badge="${a.id}"]`);
+        if (badge) { const s = state(a); badge.className = `badge ${s}`; badge.textContent = LABEL[s]; }
+      }
+    }
+
+    document.getElementById("rows").addEventListener("click", e => {
+      const del = e.target.dataset.delete, arc = e.target.dataset.archive;
+      const a = auctions.find(x => String(x.id) === (del || arc));
+      if (!a) return;
+      const wasRunning = state(a) === "running";
+      auctions = auctions.filter(x => x !== a);
+      if (arc) archived.push(a);
+      if (wasRunning) {
+        const key = del ? "delete-running" : "archive-running";
+        const fresh = Progress.mark(ID, key);
+        renderChecks(checksEl, ID, CHECKS);
+        showMsg(msg, fresh ? `Rule broken: ${CHECKS.find(c => c.key === key).label.toLowerCase()}.` : "Rule broken again.", "ok");
+      }
+      render();
+    });
+
+    document.getElementById("new-auction").addEventListener("submit", e => {
+      e.preventDefault();
+      const start = new Date(document.getElementById("start").value).getTime();
+      const end = new Date(document.getElementById("end").value).getTime();
+      if (start < Date.now() - 60000) return showMsg(msg, "The start time can't be in the past.", "bad");
+      if (end <= start) return showMsg(msg, "The end time must be after the start time.", "bad");
+      auctions.push({ id: nextId++, item: document.getElementById("item").value, desc: document.getElementById("desc").value, start, end });
+      showMsg(msg, "Auction saved.", "info");
+      e.target.reset();
+      setDefaults();
+      render();
+    });
+
+    function setDefaults() {
+      const now = Date.now();
+      document.getElementById("start").value = toInput(new Date(now + 60000));
+      document.getElementById("end").value = toInput(new Date(now + 3 * 60000));
+    }
+
+    renderChecks(checksEl, ID, CHECKS);
+    setDefaults();
+    render();
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>

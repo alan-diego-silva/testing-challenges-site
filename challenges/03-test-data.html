@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build Your Own Test Data</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="test-data">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow">Challenge 3 · Test data design</div>
+    <h1>Build your own test data</h1>
+    <p class="lede">Real systems rarely hand you ready-made test data. Here you have to construct it from a specification.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> You are testing a Romanian payroll system. Every employee is identified by a personal
+        numeric code (CNP) of <strong>13 digits</strong>, laid out as <code>S YY MM DD CC NNN K</code>:</p>
+      <table>
+        <tr><th>Part</th><th>Meaning</th></tr>
+        <tr><td><code>S</code></td><td>Sex and century: 1/2 born 1900–1999, 3/4 born 1800–1899, 5/6 born 2000–2099
+          (odd = male, even = female). 7/8 are foreign residents, 9 is a non-resident.</td></tr>
+        <tr><td><code>YY MM DD</code></td><td>Date of birth: last two digits of the year, month 01–12, day valid for that month.</td></tr>
+        <tr><td><code>CC</code></td><td>County code, 01 to 52.</td></tr>
+        <tr><td><code>NNN</code></td><td>Sequence number, 001 to 999.</td></tr>
+        <tr><td><code>K</code></td><td>Check digit: multiply the first 12 digits one by one with <code>2 7 9 1 4 6 3 5 8 2 7 9</code>
+          and add the results. Divide the sum by 11; the remainder is the check digit, except that a remainder of 10 becomes 1.</td></tr>
+      </table>
+      <p style="margin-top:10px"><strong>Your task:</strong> create <strong>5 different valid codes</strong>, entering them
+        one at a time. Nobody can be born in the future.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="cnp-form" autocomplete="off">
+        <label for="cnp">Personal numeric code</label>
+        <input id="cnp" type="text" inputmode="numeric" placeholder="13 digits">
+        <button class="btn" type="submit">Check code</button>
+      </form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <h2>Valid codes</h2>
+    <div class="card" id="checks"></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "test-data";
+    const WEIGHTS = [2, 7, 9, 1, 4, 6, 3, 5, 8, 2, 7, 9];
+    const CENTURY = { 1: [1900], 2: [1900], 3: [1800], 4: [1800], 5: [2000], 6: [2000], 7: [1900, 2000], 8: [1900, 2000], 9: [1900, 2000] };
+
+    // Returns null when valid, otherwise the first rule that fails.
+    function validate(code) {
+      if (!/^\d{13}$/.test(code)) return "A code has exactly 13 digits and nothing else.";
+      const d = [...code].map(Number);
+      if (!CENTURY[d[0]]) return "The first digit must be between 1 and 9.";
+      const yy = d[1] * 10 + d[2], mm = d[3] * 10 + d[4], dd = d[5] * 10 + d[6];
+      const today = new Date();
+      const dateOk = CENTURY[d[0]].some(c => {
+        const birth = new Date(c + yy, mm - 1, dd);
+        return mm >= 1 && mm <= 12 && birth.getMonth() === mm - 1 && birth.getDate() === dd && birth <= today;
+      });
+      if (!dateOk) return "The date of birth doesn't exist or is in the future.";
+      const county = d[7] * 10 + d[8];
+      if (county < 1 || county > 52) return "The county code must be between 01 and 52.";
+      if (d[9] * 100 + d[10] * 10 + d[11] === 0) return "The sequence number must be between 001 and 999.";
+      const rest = WEIGHTS.reduce((s, w, i) => s + w * d[i], 0) % 11;
+      if ((rest === 10 ? 1 : rest) !== d[12]) return "The check digit doesn't match the other 12 digits.";
+      return null;
+    }
+
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    const slots = () => {
+      const codes = Store.read("cnp-codes", []);
+      return Array.from({ length: 5 }, (_, i) => ({ key: String(i), label: codes[i] || "" }));
+    };
+    const clearCodes = () => Store.write("cnp-codes", []);
+    const draw = () => renderChecks(checksEl, ID, slots(), clearCodes);
+    draw();
+
+    document.getElementById("cnp-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const code = document.getElementById("cnp").value.trim();
+      const error = validate(code);
+      if (error) return showMsg(msg, error, "bad");
+      const codes = Store.read("cnp-codes", []);
+      if (codes.includes(code)) return showMsg(msg, "Valid, but you already used this one. Make a different code.", "info");
+      if (codes.length >= 5) return showMsg(msg, "Valid! You already have five; reset the challenge to start over.", "ok");
+      codes.push(code);
+      Store.write("cnp-codes", codes);
+      Progress.mark(ID, String(codes.length - 1));
+      draw();
+      showMsg(msg, codes.length === 5 ? "Five valid codes. Challenge complete!" : `Valid code! ${5 - codes.length} to go.`, "ok");
+      document.getElementById("cnp").value = "";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get Past the Browser</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="html5">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow">Challenge 2 · Client vs. server validation</div>
+    <h1>Get past the browser</h1>
+    <p class="lede">Browser validation is a convenience for users, not a security barrier. Prove it.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> A warehouse app asks how many boxes to ship. The field below uses built-in HTML validation
+        and only accepts whole numbers. The developers assume the server will therefore never receive anything else.</p>
+      <p><strong>Your task:</strong> get the form to submit a value that is <em>not</em> a whole number. There are four
+        different kinds of bad value to sneak through.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <form id="ship">
+        <label for="boxes">Number of boxes <span class="hint">(whole number, required)</span></label>
+        <input id="boxes" name="boxes" type="number" step="1" min="0" required>
+        <button class="btn" type="submit">Ship it</button>
+      </form>
+      <div class="msg" id="msg"></div>
+      <p class="hint">What the server received: <code id="received">nothing yet</code></p>
+    </div>
+
+    <h2>Bad values delivered</h2>
+    <div class="card" id="checks"></div>
+
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Your browser's developer tools (<kbd>F12</kbd>) let you change the page you are looking at.</li>
+        <li>Look closely at which attributes make the browser refuse your input.</li>
+        <li>Not every number a browser accepts is a plain whole number.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "html5";
+    const CHECKS = [
+      { key: "decimal", label: "A decimal number", test: v => /^[+-]?(\d+[.,]\d+|[.,]\d+)$/.test(v.trim()) },
+      { key: "text", label: "Text instead of a number", test: v => /[a-df-z]/i.test(v) || /[^0-9eE.,+\-\s]/.test(v) },
+      { key: "exponent", label: "Exponent notation (e.g. 1e3)", test: v => /^[+-]?\d*\.?\d+e[+-]?\d+$/i.test(v.trim()) },
+      { key: "empty", label: "An empty value", test: v => v.trim() === "" },
+    ];
+    const checksEl = document.getElementById("checks");
+    const msg = document.getElementById("msg");
+    renderChecks(checksEl, ID, CHECKS);
+
+    // The "server" reads the raw submitted value, exactly as a backend would.
+    document.getElementById("ship").addEventListener("submit", e => {
+      e.preventDefault();
+      const raw = new FormData(e.target).get("boxes") ?? "";
+      document.getElementById("received").textContent = JSON.stringify(raw);
+      if (/^\d+$/.test(raw)) {
+        showMsg(msg, "Valid whole number. The browser did its job; now make it fail.", "info");
+        return;
+      }
+      const hits = CHECKS.filter(c => c.test(raw));
+      const fresh = hits.filter(c => Progress.mark(ID, c.key));
+      renderChecks(checksEl, ID, CHECKS);
+      showMsg(msg, fresh.length
+        ? `You got past the browser: ${fresh.map(c => c.label.toLowerCase()).join(", ")}.`
+        : "Not a whole number, but you already found this kind. Try another.", fresh.length ? "ok" : "info");
+    });
+  </script>
+</body>
+</html>
