@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The AI-Written Test</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .code { font-family: ui-monospace, Consolas, monospace; font-size: .88rem; background: var(--code-bg); border-radius: 8px; padding: 8px 0; overflow-x: auto; }
+    .line { display: grid; grid-template-columns: 2.6rem 1fr; width: 100%; border: 0; background: none; color: var(--text); font: inherit;
+      text-align: left; padding: 2px 12px 2px 0; cursor: pointer; white-space: pre; }
+    .line:hover { background: var(--accent-soft); }
+    .line .no { color: var(--muted); text-align: right; padding-right: 12px; user-select: none; }
+    .line.flaw { background: var(--ok-soft); }
+    .line.clean { background: var(--bad-soft); }
+    #explain { min-height: 1.6em; }
+  </style>
+</head>
+<body data-page="ai-test-review">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>The AI-written test</h1>
+    <p class="lede">AI writes tests that look right and run green. Whether they test anything is a different question.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> A developer asked an AI assistant for an end-to-end test of the 10% coupon. The test passes
+        every time, so it was merged. Then a bug in the discount reached production anyway.</p>
+      <p><strong>Your task:</strong> review the test. Click every line that makes it weak, fragile or useless.
+        There are <strong>5 flaws</strong>.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="code" id="code"></div>
+      <p id="explain" class="hint"></p>
+    </div>
+
+    <h2>Flaws found</h2>
+    <div class="card" id="checks"></div>
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>For every line, ask: if the feature were broken, would this line notice?</li>
+        <li>Watch for things that hide failures, things that always pass, and things that break when the layout changes.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "ai-test-review";
+    const LINES = [
+      ['test("applies the 10% discount at checkout", async ({ page }) => {'],
+      ['  await page.goto("/shop");'],
+      ['  await page.click("div:nth-child(3) > div > span");', "selector", "Brittle selector: it depends on the page layout, not on meaning. Use a role, label or test id."],
+      ['  await page.fill("#coupon", "SAVE10");'],
+      ['  await page.click("text=Apply");'],
+      ['  await page.waitForTimeout(3000);', "wait", "Fixed wait: slow on fast machines, flaky on slow ones. Wait for a specific element or state."],
+      ['  const price = await page.locator(".price").textContent();'],
+      ['  expect(price).toBe(price);', "tautology", "Compares the price with itself, so it can never fail."],
+      ['  try {'],
+      ['    await expect(page.locator(".discount")).toHaveText("-€1.05");'],
+      ['  } catch (e) {'],
+      ['    console.log("discount not shown");', "swallow", "The try/catch swallows the only real check: a missing discount just prints a log line and the test still passes."],
+      ['  }'],
+      ['  expect(page.locator(".total").isVisible).toBeTruthy();', "no-call", "isVisible is never called: the function itself is always truthy, so this checks nothing (and nothing checks the total's value)."],
+      ['});'],
+    ];
+    const CHECKS = LINES.filter(l => l[1]).map(l => ({ key: l[1], label: l[2].split(":")[0].split(",")[0] }));
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+
+    document.getElementById("code").innerHTML = LINES.map(([code], i) =>
+      `<button type="button" class="line" data-i="${i}"><span class="no">${i + 1}</span><span>${escapeHtml(code)}</span></button>`).join("");
+
+    document.getElementById("code").addEventListener("click", e => {
+      const btn = e.target.closest(".line");
+      if (!btn) return;
+      const [, key, why] = LINES[btn.dataset.i];
+      const explain = document.getElementById("explain");
+      if (key) {
+        btn.classList.add("flaw");
+        Progress.mark(ID, key);
+        renderChecks(checksEl, ID, CHECKS);
+        explain.innerHTML = `<span style="color:var(--ok)">✓ Line ${+btn.dataset.i + 1}: ${escapeHtml(why)}</span>`;
+      } else {
+        btn.classList.add("clean");
+        setTimeout(() => btn.classList.remove("clean"), 1200);
+        explain.textContent = `Line ${+btn.dataset.i + 1} is fine on its own.`;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -53,6 +53,21 @@ const CHALLENGES = [
     reading: [["Risk-based testing (Wikipedia)", "https://en.wikipedia.org/wiki/Risk-based_testing"]] },
   { id: "flaky", file: "23-flaky.html", title: "Flaky!", skill: "Debugging unstable tests", total: 4, video: "",
     reading: [["Flaky tests at Google and how we mitigate them", "https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html"]] },
+  // AI track
+  { id: "ai-hallucination", file: "24-hallucination.html", track: "ai", title: "The chatbot that makes things up", skill: "Testing AI: hallucinations", total: 5, video: "",
+    reading: [["OWASP Top 10 for LLM Applications", "https://genai.owasp.org/llm-top-10/"]] },
+  { id: "ai-injection", file: "25-prompt-injection.html", track: "ai", title: "Ignore previous instructions", skill: "Testing AI: prompt injection", total: 4, video: "",
+    reading: [["OWASP Top 10 for LLM Applications", "https://genai.owasp.org/llm-top-10/"], ["Prompt injection explained (Simon Willison)", "https://simonwillison.net/2023/May/2/prompt-injection-explained/"]] },
+  { id: "ai-consistency", file: "26-consistency.html", track: "ai", title: "Same question, different answer", skill: "Testing AI: consistency and bias", total: 4, video: "",
+    reading: [["NIST AI Risk Management Framework", "https://www.nist.gov/itl/ai-risk-management-framework"]] },
+  { id: "ai-test-review", file: "27-ai-test-review.html", track: "ai", title: "The AI-written test", skill: "Reviewing AI-generated code", total: 5, video: "",
+    reading: [["Playwright best practices", "https://playwright.dev/docs/best-practices"]] },
+  { id: "ai-test-cases", file: "28-ai-test-cases.html", track: "ai", title: "Keep, drop or add", skill: "Reviewing AI-generated test cases", total: 6, video: "",
+    reading: [["Forgot Password Cheat Sheet (OWASP)", "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"]] },
+  { id: "ai-prompt", file: "29-prompt.html", track: "ai", title: "The right prompt", skill: "Prompting for test data", total: 4, video: "",
+    reading: [["Prompt engineering overview (Anthropic docs)", "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview"]] },
+  { id: "ai-safety", file: "30-safety.html", track: "ai", title: "Too cautious, too careless", skill: "Testing AI: refusals and privacy", total: 5, video: "",
+    reading: [["OWASP Top 10 for LLM Applications", "https://genai.owasp.org/llm-top-10/"]] },
 ];
 
 const Store = {

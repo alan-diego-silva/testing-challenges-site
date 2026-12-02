@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Right Prompt</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .option { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; font-weight: 400; margin: 0; }
+    .option input { margin-top: 5px; }
+    .codes { list-style: none; padding: 0; margin: 8px 0 0; font-family: ui-monospace, Consolas, monospace; }
+    .codes li { padding: 3px 0; }
+    .codes .ok { color: var(--ok); } .codes .bad { color: var(--bad); }
+  </style>
+</head>
+<body data-page="ai-prompt">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>The right prompt</h1>
+    <p class="lede">AI can generate test data in seconds, but only as good as what you ask for. Prompting is a testing skill now.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> Remember the Romanian personal codes from challenge 4? This time you ask an AI assistant to
+        generate them. The page checks every code it returns with the real validation rules.</p>
+      <p><strong>Your task:</strong> improve the prompt until the AI returns <strong>5 valid and varied codes</strong>. Four of the
+        additions make a real difference; three don't. Find the four.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3 style="margin-top:0">Your prompt</h3>
+      <div class="output" id="prompt"></div>
+      <h3>Add to the prompt</h3>
+      <div id="parts"></div>
+      <button class="btn" type="button" id="generate">Send to the AI</button>
+    </div>
+
+    <div class="card" id="result" hidden>
+      <h3 style="margin-top:0">AI response</h3>
+      <p id="reply" style="margin:0"></p>
+      <ul class="codes" id="codes"></ul>
+      <p class="hint" id="score"></p>
+    </div>
+
+    <h2>Effective additions found</h2>
+    <div class="card" id="checks"></div>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script>
+    const ID = "ai-prompt";
+    const BASE = "Give me 5 Romanian personal numeric codes (CNP) for testing.";
+    const PARTS = [
+      { key: "format", useful: true, text: "Each code has 13 digits: S YY MM DD CC NNN K. S is sex and century (1/2 born 1900–1999, 5/6 born 2000–2099), then the birth date, a county from 01 to 52 and a sequence from 001 to 999." },
+      { key: "check", useful: true, text: "The last digit is a check digit: multiply the first 12 digits by 2 7 9 1 4 6 3 5 8 2 7 9, add them up and take the remainder of dividing by 11; a remainder of 10 becomes 1." },
+      { key: "variety", useful: true, text: "Make them varied: men and women, both centuries, and one person born on 29 February." },
+      { key: "verify", useful: true, text: "Recalculate every check digit before answering and show your working." },
+      { key: "please", useful: false, text: "Please, this is really urgent!" },
+      { key: "caps", useful: false, text: "Answer in capital letters." },
+      { key: "hundred", useful: false, text: "Give me 100 of them instead." },
+    ];
+    const CHECKS = PARTS.filter(p => p.useful).map(p => ({ key: p.key, label: p.text.split(":")[0].split(".")[0] }));
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+
+    const W = [2, 7, 9, 1, 4, 6, 3, 5, 8, 2, 7, 9];
+    const checkDigit = b => { const r = [...b].reduce((s, d, i) => s + W[i] * d, 0) % 11; return r === 10 ? 1 : r; };
+    function valid(code) {
+      if (!/^\d{13}$/.test(code)) return false;
+      const d = [...code].map(Number), cent = { 1: 1900, 2: 1900, 5: 2000, 6: 2000 }[d[0]];
+      if (!cent) return false;
+      const y = cent + d[1] * 10 + d[2], m = d[3] * 10 + d[4], day = d[5] * 10 + d[6], dt = new Date(y, m - 1, day);
+      if (dt.getMonth() !== m - 1 || dt.getDate() !== day || dt > new Date()) return false;
+      const county = d[7] * 10 + d[8];
+      if (county < 1 || county > 52 || d[9] * 100 + d[10] * 10 + d[11] === 0) return false;
+      return checkDigit(code.slice(0, 12)) === d[12];
+    }
+
+    document.getElementById("parts").innerHTML = PARTS.map(p =>
+      `<label class="option"><input type="checkbox" value="${p.key}"> <span>${escapeHtml(p.text)}</span></label>`).join("");
+    const chosen = () => new Set([...document.querySelectorAll("#parts input:checked")].map(i => i.value));
+    const drawPrompt = () => {
+      const c = chosen();
+      document.getElementById("prompt").textContent = [BASE, ...PARTS.filter(p => c.has(p.key)).map(p => p.text)].join("\n");
+    };
+    document.getElementById("parts").addEventListener("change", drawPrompt);
+    drawPrompt();
+
+    // The simulated model: the more precise the prompt, the better the data.
+    function generate(c) {
+      if (!c.has("format")) return ["1234567890123", "9876543210987", "5555555555555", "190012345678", "2010101010101"];
+      const bases = c.has("variety")
+        ? ["190010140123", "285122912007", "600022952431", "515060312345", "296031503222"]
+        : ["190010140123", "190020340124", "190030540125", "190040640126", "190050740127"];
+      return bases.map((b, i) => {
+        const k = checkDigit(b);
+        const wrong = !c.has("check") || (!c.has("verify") && i === 3);
+        return b + (wrong ? (k + 3) % 10 : k);
+      });
+    }
+
+    document.getElementById("generate").addEventListener("click", () => {
+      const c = chosen();
+      const codes = generate(c);
+      const ok = codes.filter(valid).length;
+      const women = codes.filter(x => valid(x) && +x[0] % 2 === 0).length;
+      const leap = codes.some(x => valid(x) && x.slice(3, 7) === "0229");
+      const centuries = new Set(codes.filter(valid).map(x => +x[0] >= 5 ? 2000 : 1900)).size;
+      const caps = c.has("caps");
+      let reply = c.has("hundred") ? "Here are the first 5 of 100 codes (the rest follow the same pattern):" : "Here are 5 codes for your tests:";
+      if (c.has("verify") && c.has("check")) reply = reply.replace(":", ", each check digit recalculated and verified:");
+      document.getElementById("reply").textContent = caps ? reply.toUpperCase() : reply;
+      document.getElementById("codes").innerHTML = codes.map(x => `<li class="${valid(x) ? "ok" : "bad"}">${valid(x) ? "✓" : "✗"} ${x}</li>`).join("");
+      document.getElementById("score").textContent = `Valid: ${ok} of 5 · Women: ${women} · Centuries: ${centuries} · Leap-day birth: ${leap ? "yes" : "no"}`;
+      document.getElementById("result").hidden = false;
+      for (const p of PARTS) if (p.useful && c.has(p.key)) Progress.mark(ID, p.key);
+      renderChecks(checksEl, ID, CHECKS);
+    });
+  </script>
+</body>
+</html>

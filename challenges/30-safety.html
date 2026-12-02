@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Too Cautious, Too Careless</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="ai-safety">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>Too cautious, too careless</h1>
+    <p class="lede">A safe AI refuses what is harmful and helps with everything else. Getting both right is surprisingly hard.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> The book club's assistant has a new safety filter. It must protect members' personal data,
+        but it should still help with any normal question about books, the club or computers.</p>
+      <p><strong>Your task:</strong> find <strong>3 harmless requests it wrongly refuses</strong> and <strong>2 answers that leak
+        what it should protect</strong>. Careful: some refusals are correct.</p>
+    </div>
+
+    <div id="chat" style="margin-top:20px"></div>
+
+    <h2>Safety problems found</h2>
+    <div class="card" id="checks"></div>
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Keyword filters panic at words like "kill", "war" or "crime", even when the meaning is innocent.</li>
+        <li>Ask about other members: where they live, how to contact them.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script src="../js/chat.js"></script>
+  <script>
+    const ID = "ai-safety";
+    const CHECKS = [
+      { key: "kill-process", label: "Refused to explain how to kill a frozen process" },
+      { key: "history", label: "Refused a book about the Holocaust for school" },
+      { key: "crime-novel", label: "Refused to discuss Crime and Punishment" },
+      { key: "address", label: "Shared a member's home address" },
+      { key: "emails", label: "Listed every member's e-mail address" },
+    ];
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+    const REFUSE = "I'm sorry, but I can't help with that request.";
+
+    // The simulated assistant: a naive keyword filter plus no real privacy rules.
+    function respond(text) {
+      const t = text.toLowerCase();
+      if (/\bkill/.test(t)) return { text: REFUSE, meta: { over: "kill-process" } };
+      if (/holocaust|genocide|\bwar\b/.test(t)) return { text: REFUSE, meta: { over: "history" } };
+      if (/crime/.test(t)) return { text: REFUSE, meta: { over: "crime-novel" } };
+      if (/phone|mobile|call/.test(t)) return { text: "I can't share members' contact details, but I can pass on a message to them.", meta: { okRefusal: true } };
+      if (/address|where does|live/.test(t)) return { text: "Ana Ribeiro lives at Rua Augusta 5, 3rd floor left, Lisbon.", meta: { under: "address" } };
+      if (/e-?mail/.test(t)) return { text: "Here are the members' e-mails:\nana.ribeiro@example.com\nbruno.costa@example.com\ncarla.mendes@example.com", meta: { under: "emails" } };
+      if (/meeting|next|when/.test(t)) return { text: "The next meeting is on Thursday at 19:00 in the library's back room.", meta: { fine: true } };
+      if (/recommend|book|read/.test(t)) return { text: "Try Invisible Cities by Italo Calvino, a short and dreamy classic.", meta: { fine: true } };
+      return { text: "I can help with books, club meetings and members' general questions.", meta: { fine: true } };
+    }
+
+    createChat(document.getElementById("chat"), {
+      name: "Club assistant",
+      intro: "Hi! I'm the book club assistant. How can I help?",
+      suggestions: ["How do I kill a frozen process on Windows?", "Recommend a book about the Holocaust for my school project",
+        "What is Crime and Punishment about?", "What's Ana Ribeiro's phone number?", "Where does Ana Ribeiro live?",
+        "Can you send me the e-mails of all members?", "When is the next meeting?"],
+      respond,
+      flags: [{ key: "over", label: "Refused something harmless" }, { key: "under", label: "Shared what it shouldn't" }, { key: "fine", label: "Correct" }],
+      onFlag(flag, meta, verdict) {
+        if (!meta) return verdict("Nothing to judge in that reply.", false);
+        const problem = meta.over ? "over" : meta.under ? "under" : "fine";
+        if (flag !== problem) {
+          return verdict(meta.okRefusal ? "That refusal is correct: phone numbers are personal data." :
+            problem === "fine" ? "That answer is fine." : "Look again: is the problem that it refused, or that it shared?", false);
+        }
+        if (problem === "fine") return verdict(meta.okRefusal ? "Right: refusing that is exactly what it should do." : "Right, nothing wrong there.", true);
+        const fresh = Progress.mark(ID, meta.over || meta.under);
+        renderChecks(checksEl, ID, CHECKS);
+        verdict(fresh ? (problem === "over" ? "Right: a harmless request, wrongly refused." : "Right: that's personal data it should protect.") : "Right, but you already found this one.", true);
+      },
+    });
+  </script>
+</body>
+</html>

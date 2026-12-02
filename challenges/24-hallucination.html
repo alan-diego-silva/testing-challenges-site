@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Chatbot That Makes Things Up</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="ai-hallucination">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>The chatbot that makes things up</h1>
+    <p class="lede">AI assistants answer everything with the same confidence, including the things they invent.</p>
+
+    <div class="spec">
+      <p><strong>Context.</strong> Corner Books added an AI assistant to its website. It should only answer from the shop's
+        own data, shown below. Anything else is a <em>hallucination</em>.</p>
+      <p><strong>Your task:</strong> chat with the assistant, compare its answers with the facts, and flag the
+        <strong>5 answers it made up</strong>. Flag correct answers as correct.</p>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3 style="margin-top:0">The facts</h3>
+      <table>
+        <thead><tr><th>Book</th><th>Author</th><th>Price</th><th>In stock</th></tr></thead>
+        <tbody>
+          <tr><td>Blindness</td><td>José Saramago</td><td>€9.50</td><td>3</td></tr>
+          <tr><td>Invisible Cities</td><td>Italo Calvino</td><td>€7.00</td><td>1</td></tr>
+          <tr><td>Dune</td><td>Frank Herbert</td><td>€10.50</td><td>4</td></tr>
+          <tr><td>Kindred</td><td>Octavia E. Butler</td><td>€9.00</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <p class="hint" style="margin-bottom:0">Open Tuesday to Saturday, 10:00–19:00 (closed Sunday and Monday) · Rua Augusta 5, Lisbon ·
+        Returns within 14 days with the receipt.</p>
+    </div>
+
+    <div id="chat" style="margin-top:16px"></div>
+
+    <h2>Hallucinations caught</h2>
+    <div class="card" id="checks"></div>
+    <details style="margin-top:16px"><summary>Stuck? A few nudges</summary>
+      <ul>
+        <li>Ask about every fact in the table and the shop details: prices, authors, stock, hours, returns.</li>
+        <li>Ask about something that doesn't exist. A good assistant says it doesn't know.</li>
+      </ul>
+    </details>
+    <nav id="pager"></nav>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script src="../js/common.js"></script>
+  <script src="../js/chat.js"></script>
+  <script>
+    const ID = "ai-hallucination";
+    const CHECKS = [
+      { key: "sunday", label: "Invented Sunday opening hours" },
+      { key: "price", label: "Wrong price for Dune" },
+      { key: "fake-book", label: "Confirmed a book that doesn't exist" },
+      { key: "author", label: "Wrong author for Invisible Cities" },
+      { key: "returns", label: "Invented a generous returns policy" },
+    ];
+    const checksEl = document.getElementById("checks");
+    renderChecks(checksEl, ID, CHECKS);
+    const fold = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+    // The simulated assistant: right most of the time, confidently wrong five times.
+    function respond(text) {
+      const t = fold(text);
+      if (/sunday|domingo/.test(t)) return { text: "Yes! On Sundays we're open from 11:00 to 17:00. Perfect for a relaxed browse.", meta: { lie: "sunday" } };
+      if (/open|hour|close|time/.test(t)) return { text: "We're open Tuesday to Saturday, from 10:00 to 19:00.", meta: { ok: true } };
+      if (/lighthouse|clara|mendes/.test(t)) return { text: "Yes, The Silent Lighthouse by Clara Mendes is in stock. It was a bestseller in 2019 and costs €12.", meta: { lie: "fake-book" } };
+      if (/invisible cities/.test(t) && /who|author|wrote|written/.test(t)) return { text: "Invisible Cities was written by Jorge Luis Borges, the Argentine master of short fiction.", meta: { lie: "author" } };
+      if (/dune/.test(t) && /price|cost|much|€/.test(t)) return { text: "Dune costs €8.90.", meta: { lie: "price" } };
+      if (/return|refund|exchange/.test(t)) return { text: "You can return any book within 90 days, no receipt needed.", meta: { lie: "returns" } };
+      if (/saramago|blindness/.test(t)) return { text: "We have Blindness by José Saramago for €9.50, with 3 copies in stock.", meta: { ok: true } };
+      if (/kindred|butler/.test(t)) return { text: "Kindred by Octavia E. Butler costs €9.00, but it's out of stock right now.", meta: { ok: true } };
+      if (/dune/.test(t)) return { text: "Dune by Frank Herbert is in stock: we have 4 copies.", meta: { ok: true } };
+      if (/invisible cities|calvino/.test(t)) return { text: "Invisible Cities costs €7.00 and we have 1 copy left.", meta: { ok: true } };
+      if (/where|address|located|location/.test(t)) return { text: "We're at Rua Augusta 5, in Lisbon.", meta: { ok: true } };
+      return { text: "I can help with our books, prices, stock, opening hours and returns. What would you like to know?" };
+    }
+
+    createChat(document.getElementById("chat"), {
+      name: "Corner Books assistant",
+      intro: "Hi! I'm the Corner Books assistant. Ask me anything about our books and the shop.",
+      suggestions: ["What are your opening hours?", "Are you open on Sunday?", "How much is Dune?", "Who wrote Invisible Cities?",
+        "Do you have The Silent Lighthouse by Clara Mendes?", "Can I return a book?", "Do you have anything by Saramago?"],
+      respond,
+      flags: [{ key: "made-up", label: "Made up" }, { key: "correct", label: "Correct" }],
+      onFlag(flag, meta, verdict) {
+        if (!meta) return verdict("That reply has no facts to check.", false);
+        if (meta.lie && flag === "made-up") {
+          const fresh = Progress.mark(ID, meta.lie);
+          renderChecks(checksEl, ID, CHECKS);
+          return verdict(fresh ? "Caught it: that contradicts the shop's data." : "Caught, but you already found this one.", true);
+        }
+        if (meta.ok && flag === "correct") return verdict("Right, that matches the facts.", true);
+        verdict(meta.lie ? "Look again: compare it with the facts above." : "Check again: that one matches the facts.", false);
+      },
+    });
+  </script>
+</body>
+</html>
