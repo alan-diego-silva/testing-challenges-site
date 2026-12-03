@@ -154,8 +154,7 @@ function escapeHtml(s) {
   const footer = document.getElementById("site-footer");
   if (footer) {
     footer.className = "site-footer";
-    footer.innerHTML = `<div class="wrap">Practice exercises for testers. Progress is saved only in this browser.
-      Inspired by the original <a href="http://testingchallenges.thetestingmap.org/" rel="noopener">Testing Challenges</a>.</div>`;
+    footer.innerHTML = `<div class="wrap">Practice exercises for testers. Progress is saved only in this browser.</div>`;
   }
 
   // Challenge number and skill above the title.
