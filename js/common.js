@@ -83,6 +83,56 @@ const Store = {
   },
 };
 
+// ---- i18n ----
+// English is written in the pages themselves and is the fallback for everything.
+// Translations live in js/i18n/*.js (loaded before this file); each one pushes
+// { fr: {...}, de: {...}, es: {...}, pt: {...} } onto window.TC_I18N, keyed by the English text.
+const LANGS = { en: "English", fr: "Français", de: "Deutsch", es: "Español", pt: "Português" };
+const LANG = (() => {
+  const ok = l => !!l && Object.prototype.hasOwnProperty.call(LANGS, l);
+  const fromUrl = new URLSearchParams(location.search).get("lang");
+  if (ok(fromUrl)) { Store.write("lang", fromUrl); return fromUrl; }
+  const saved = Store.read("lang", null);
+  if (ok(saved)) return saved;
+  for (const l of navigator.languages || [navigator.language]) {
+    const base = String(l || "").toLowerCase().split("-")[0];
+    if (ok(base)) return base;
+  }
+  return "en";
+})();
+document.documentElement.lang = LANG;
+const DICT = {};
+for (const pack of window.TC_I18N || []) Object.assign(DICT, pack[LANG] || {});
+
+// Translates an English string; {0}, {1}… are replaced by the extra arguments.
+function T(text, ...args) {
+  if (LANG !== "en" && DICT[text] === undefined && window.__tcMissing) window.__tcMissing.add(String(text));
+  const out = LANG === "en" ? text : (DICT[text] ?? text);
+  return String(out).replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
+}
+
+// Translates the static text of a page: every element that holds text directly is looked up by its
+// (whitespace-normalised) inner HTML. Mock apps under test are marked data-no-i18n and stay as they are.
+function translateDom(root) {
+  if (LANG === "en" || !root) return;
+  const norm = v => v.replace(/\s+/g, " ").trim();
+  const walk = el => {
+    if (el.hasAttribute("data-no-i18n") || ["SCRIPT", "STYLE", "TEXTAREA"].includes(el.tagName)) return;
+    for (const a of ["placeholder", "title", "aria-label", "alt"]) {
+      const v = el.getAttribute(a);
+      if (v && DICT[norm(v)] !== undefined) el.setAttribute(a, DICT[norm(v)]);
+    }
+    if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) {
+      const key = norm(el.innerHTML);
+      if (DICT[key] !== undefined) el.innerHTML = DICT[key];
+      else if (window.__tcMissing && /[A-Za-z]{2}/.test(key)) window.__tcMissing.add(key);
+      return;
+    }
+    [...el.children].forEach(walk);
+  };
+  walk(root);
+}
+
 const Progress = {
   found(id) { return new Set(Store.read("found:" + id, [])); },
   mark(id, key) {
@@ -103,8 +153,8 @@ function renderChecks(container, id, checks, onReset) {
     <div class="progress"><strong>${count} / ${checks.length}</strong>
       <div class="bar"><span style="width:${(count / checks.length) * 100}%"></span></div></div>
     <ul class="checks">${checks.map(c => found.has(c.key)
-      ? `<li class="found">✓ ${c.label}</li>` : `<li>? Not found yet</li>`).join("")}</ul>
-    <p class="hint" style="margin-top:10px"><button class="reset-link" type="button">Reset this challenge</button></p>`;
+      ? `<li class="found">✓ ${T(c.label)}</li>` : `<li>? ${T("Not found yet")}</li>`).join("")}</ul>
+    <p class="hint" style="margin-top:10px"><button class="reset-link" type="button">${T("Reset this challenge")}</button></p>`;
   container.querySelector(".reset-link").onclick = () => {
     Progress.reset(id);
     if (onReset) onReset();
@@ -115,7 +165,7 @@ function renderChecks(container, id, checks, onReset) {
 
 function showMsg(el, text, kind) {
   el.className = `msg show ${kind}`;
-  el.textContent = text;
+  el.textContent = T(text);
 }
 
 function escapeHtml(s) {
@@ -132,16 +182,27 @@ function escapeHtml(s) {
   const base = inChallenges ? "../" : "";
   const page = document.body.dataset.page || "";
 
+  document.title = T(document.title);
+  translateDom(document.querySelector("main"));
+
   const header = document.getElementById("site-header");
   if (header) {
     header.className = "site-header";
     header.innerHTML = `<div class="wrap">
       <a class="brand" href="${base}index.html"><span class="brand-mark">TC</span>Testing Challenges</a>
       <nav class="site-nav" aria-label="Main">
-        <a href="${base}index.html" ${page === "home" ? 'aria-current="page"' : ""}>Challenges</a>
-        <a href="${base}about.html" ${page === "about" ? 'aria-current="page"' : ""}>About</a>
-        <button class="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+        <a href="${base}index.html" ${page === "home" ? 'aria-current="page"' : ""}>${T("Challenges")}</a>
+        <a href="${base}about.html" ${page === "about" ? 'aria-current="page"' : ""}>${T("About")}</a>
+        <select class="lang-select" aria-label="${T("Language")}">${Object.entries(LANGS).map(([code, name]) =>
+          `<option value="${code}" ${code === LANG ? "selected" : ""}>${name}</option>`).join("")}</select>
+        <button class="theme-toggle" type="button" aria-label="${T("Toggle dark mode")}">◐ ${T("Theme")}</button>
       </nav></div>`;
+    header.querySelector(".lang-select").onchange = e => {
+      Store.write("lang", e.target.value);
+      const url = new URL(location.href);
+      url.searchParams.delete("lang");
+      location.href = url.toString();
+    };
     header.querySelector(".theme-toggle").onclick = () => {
       const dark = root.dataset.theme
         ? root.dataset.theme === "dark"
@@ -154,13 +215,13 @@ function escapeHtml(s) {
   const footer = document.getElementById("site-footer");
   if (footer) {
     footer.className = "site-footer";
-    footer.innerHTML = `<div class="wrap">Practice exercises for testers. Progress is saved only in this browser.</div>`;
+    footer.innerHTML = `<div class="wrap">${T("Practice exercises for testers. Progress is saved only in this browser.")}</div>`;
   }
 
   // Challenge number and skill above the title.
   const index = CHALLENGES.findIndex(c => c.id === page);
   const eyebrow = document.getElementById("eyebrow");
-  if (eyebrow && index >= 0) eyebrow.textContent = `Challenge ${index + 1} · ${CHALLENGES[index].skill}`;
+  if (eyebrow && index >= 0) eyebrow.textContent = `${T("Challenge {0}", index + 1)} · ${T(CHALLENGES[index].skill)}`;
 
   // Solution video and further reading, unlocked after the first finding so they don't spoil the challenge.
   const pagerEl = document.getElementById("pager");
@@ -171,14 +232,14 @@ function escapeHtml(s) {
     pagerEl.before(box);
     const draw = () => {
       const unlocked = Progress.found(c.id).size > 0;
-      const video = !c.video ? `<p class="hint">The solution video is being recorded.</p>`
-        : unlocked ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${c.video}" title="Solution video"
+      const video = !c.video ? `<p class="hint">${T("The solution video is being recorded.")}</p>`
+        : unlocked ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${c.video}" title="${T("Solution video")}"
             allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
-        : `<p class="hint">Find at least one check to unlock the solution video.</p>`;
+        : `<p class="hint">${T("Find at least one check to unlock the solution video.")}</p>`;
       const reading = unlocked && c.reading.length
-        ? `<h3>Further reading</h3><ul>${c.reading.map(([t, u]) => `<li><a href="${u}" rel="noopener" target="_blank">${t}</a></li>`).join("")}</ul>`
-        : `<p class="hint">Further reading unlocks after your first finding.</p>`;
-      const html = `<h2>Solution &amp; further reading</h2><div class="card">${video}${reading}</div>`;
+        ? `<h3>${T("Further reading")}</h3><ul>${c.reading.map(([t, u]) => `<li><a href="${u}" rel="noopener" target="_blank">${t}</a></li>`).join("")}</ul>`
+        : `<p class="hint">${T("Further reading unlocks after your first finding.")}</p>`;
+      const html = `<h2>${T("Solution &amp; further reading")}</h2><div class="card">${video}${reading}</div>`;
       if (box.innerHTML !== html) box.innerHTML = html;
     };
     draw();
@@ -192,7 +253,7 @@ function escapeHtml(s) {
     const prev = CHALLENGES[index - 1], next = CHALLENGES[index + 1];
     pager.className = "pager";
     pager.innerHTML = `
-      <span>${prev ? `<a href="${prev.file}">← ${prev.title}</a>` : `<a href="../index.html">← All challenges</a>`}</span>
-      <span>${next ? `<a href="${next.file}">${next.title} →</a>` : `<a href="../index.html">All challenges →</a>`}</span>`;
+      <span>${prev ? `<a href="${prev.file}">← ${T(prev.title)}</a>` : `<a href="../index.html">← ${T("All challenges")}</a>`}</span>
+      <span>${next ? `<a href="${next.file}">${T(next.title)} →</a>` : `<a href="../index.html">${T("All challenges")} →</a>`}</span>`;
   }
 })();

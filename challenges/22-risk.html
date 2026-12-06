@@ -39,6 +39,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/22-risk.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "risk";
@@ -67,13 +69,13 @@
 
     document.getElementById("features").innerHTML = [...FEATURES].sort(() => Math.random() - .5).map(f =>
       `<label class="feature" id="f-${f.key}"><input type="checkbox" value="${f.key}">
-        <span><strong>${f.name}</strong><br><span class="facts">${f.facts}</span></span>
-        <span class="why" hidden>${f.why}</span></label>`).join("");
+        <span><strong>${escapeHtml(T(f.name))}</strong><br><span class="facts">${escapeHtml(T(f.facts))}</span></span>
+        <span class="why" hidden>${escapeHtml(T(f.why))}</span></label>`).join("");
 
     document.getElementById("answers").addEventListener("submit", e => {
       e.preventDefault();
       const picked = [...document.querySelectorAll("#features input:checked")];
-      if (picked.length !== 3) return showMsg(msg, `Pick exactly three areas (you have ${picked.length}).`, "bad");
+      if (picked.length !== 3) return showMsg(msg, T("Pick exactly three areas (you have {0}).", picked.length), "bad");
       let right = 0;
       document.querySelectorAll(".feature").forEach(el => { el.classList.remove("right", "wrong"); el.querySelector(".why").hidden = true; });
       for (const input of picked) {
@@ -85,7 +87,7 @@
       }
       renderChecks(checksEl, ID, CHECKS);
       showMsg(msg, right === 3 ? "Exactly right: big changes, high impact, hard to undo."
-        : `${right} of 3 match. Read why, then try again.`, right === 3 ? "ok" : "info");
+        : T("{0} of 3 match. Read why, then try again.", right), right === 3 ? "ok" : "info");
     });
   </script>
 </body>

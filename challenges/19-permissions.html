@@ -25,7 +25,7 @@
         bar of the mock app and your browser's developer tools (<kbd>F12</kbd>).</p>
     </div>
 
-    <div class="mock" style="margin-top:20px">
+    <div class="mock" style="margin-top:20px" data-no-i18n>
       <form class="addr" id="addr-form" autocomplete="off">
         <span class="hint">corner-books.example</span>
         <input id="addr" type="text" value="/orders/1043" spellcheck="false" aria-label="Address">
@@ -50,6 +50,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/19-permissions.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "access";
@@ -98,12 +100,12 @@
           <button class="btn small" type="submit">Reorder</button>
           <button class="btn small secondary" type="button" id="refund" style="display:none">Refund order (staff)</button>
         </form>`;
-      if (order.owner !== session.user && found("idor")) showMsg(msg, `Forbidden: you are reading ${order.name}'s order, including the home address.`, "ok");
+      if (order.owner !== session.user && found("idor")) showMsg(msg, T("Forbidden: you are reading {0}'s order, including the home address.", order.name), "ok");
       document.getElementById("reorder").addEventListener("submit", e => {
         e.preventDefault();
         const price = Number(document.getElementById("price").value.replace(",", "."));
-        if (price !== order.price && found("readonly")) showMsg(msg, `Forbidden: the order went through at €${price.toFixed(2)}.`, "ok");
-        else if (price === order.price) showMsg(msg, `Reordered ${order.book} for €${price.toFixed(2)}.`, "info");
+        if (price !== order.price && found("readonly")) showMsg(msg, T("Forbidden: the order went through at €{0}.", price.toFixed(2)), "ok");
+        else if (price === order.price) showMsg(msg, T("Reordered {0} for €{1}.", order.book, price.toFixed(2)), "info");
       });
       document.getElementById("refund").addEventListener("click", () => {
         if (found("hidden-button")) showMsg(msg, "Forbidden: a customer just refunded an order with a staff-only button.", "ok");

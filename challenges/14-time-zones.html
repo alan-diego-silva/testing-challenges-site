@@ -49,6 +49,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/14-time-zones.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "time";
@@ -121,7 +123,7 @@
       });
       const tbody = document.querySelector("#result tbody");
       tbody.innerHTML = rows.map((r, i) => `<tr><td>${r.city}</td><td>${fmt(r.app)}</td>
-        <td><button class="btn small secondary" type="button" data-flag="${i}">Looks wrong</button></td></tr>`).join("");
+        <td><button class="btn small secondary" type="button" data-flag="${i}">${T("Looks wrong")}</button></td></tr>`).join("");
       document.getElementById("result").hidden = false;
     });
 
@@ -130,11 +132,11 @@
       if (i === undefined) return;
       const r = rows[i];
       const cell = e.target.parentElement;
-      if (!r.wrong) { cell.innerHTML = `<span class="hint">That one is correct.</span>`; return; }
+      if (!r.wrong) { cell.innerHTML = `<span class="hint">${T("That one is correct.")}</span>`; return; }
       const fresh = r.bugs.filter(found);
-      const names = r.bugs.map(k => CHECKS.find(c => c.key === k).label.toLowerCase());
-      cell.innerHTML = `<span style="color:var(--ok)">Right, it should be ${fmt(r.truth)}.</span>`;
-      showMsg(msg, fresh.length ? `Problem found: ${names.join("; ")}.` : `Correct, but you already found this kind of problem (${names.join("; ")}).`, fresh.length ? "ok" : "info");
+      const names = r.bugs.map(k => T(CHECKS.find(c => c.key === k).label));
+      cell.innerHTML = `<span style="color:var(--ok)">${T("Right, it should be {0}.", fmt(r.truth))}</span>`;
+      showMsg(msg, fresh.length ? T("Problem found: {0}.", names.join("; ")) : T("Correct, but you already found this kind of problem ({0}).", names.join("; ")), fresh.length ? "ok" : "info");
     });
   </script>
 </body>

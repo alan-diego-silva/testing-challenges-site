@@ -41,35 +41,37 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/28-ai-test-cases.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "ai-test-cases";
     const CASES = [
-      ["A registered e-mail receives a reset link."],
-      ["The reset link opens the 'choose a new password' page."],
-      ["The new password must follow the password rules (length, etc.)."],
-      ["After resetting, the member can log in with the new password."],
-      ["After resetting, the old password no longer works."],
-      ["The e-mail field rejects text that isn't an e-mail address."],
-      ["Clicking the link in the e-mail shows the page to set a new password.", "drop-dup", "Duplicate of case 2."],
-      ["The 'Forgot password' link is visible on the login page."],
-      ["Check that the logo on the login page is centred.", "drop-irrelevant", "Not about password reset at all."],
-      ["An unregistered e-mail shows 'This e-mail is not registered'.", "drop-wrong", "Wrong expectation: this message tells attackers which e-mails have accounts. The page should show the same neutral message for every e-mail."],
-      ["The new password and its confirmation must match."],
-      ["The reset e-mail has the member's name in the greeting."],
-      ["Leading and trailing spaces in the e-mail are ignored."],
-      ["The reset page works on mobile."],
-      ["Too many reset requests in a short time are limited."],
+      [T("A registered e-mail receives a reset link.")],
+      [T("The reset link opens the 'choose a new password' page.")],
+      [T("The new password must follow the password rules (length, etc.).")],
+      [T("After resetting, the member can log in with the new password.")],
+      [T("After resetting, the old password no longer works.")],
+      [T("The e-mail field rejects text that isn't an e-mail address.")],
+      [T("Clicking the link in the e-mail shows the page to set a new password."), "drop-dup", T("Duplicate of case 2.")],
+      [T("The 'Forgot password' link is visible on the login page.")],
+      [T("Check that the logo on the login page is centred."), "drop-irrelevant", T("Not about password reset at all.")],
+      [T("An unregistered e-mail shows 'This e-mail is not registered'."), "drop-wrong", T("Wrong expectation: this message tells attackers which e-mails have accounts. The page should show the same neutral message for every e-mail.")],
+      [T("The new password and its confirmation must match.")],
+      [T("The reset e-mail has the member's name in the greeting.")],
+      [T("Leading and trailing spaces in the e-mail are ignored.")],
+      [T("The reset page works on mobile.")],
+      [T("Too many reset requests in a short time are limited.")],
     ];
     const MISSING = [
-      ["The reset link expires after a set time, for example one hour.", "add-expiry", "Without an expiry, an old e-mail in someone's inbox works forever."],
-      ["A reset link can only be used once.", "add-single-use", "Otherwise anyone who gets hold of the link later can reset the password again."],
-      ["Changing the password logs out the member's other sessions.", "add-sessions", "If the reset was because of a stolen account, the attacker must lose access too."],
-      ["The reset button is blue.", null, "A design detail, not an important test."],
-      ["The e-mail arrives in under one millisecond.", null, "Unrealistic, and not what matters to members."],
-      ["The reset page works in Internet Explorer 6.", null, "An obsolete browser nobody should support."],
+      [T("The reset link expires after a set time, for example one hour."), "add-expiry", T("Without an expiry, an old e-mail in someone's inbox works forever.")],
+      [T("A reset link can only be used once."), "add-single-use", T("Otherwise anyone who gets hold of the link later can reset the password again.")],
+      [T("Changing the password logs out the member's other sessions."), "add-sessions", T("If the reset was because of a stolen account, the attacker must lose access too.")],
+      [T("The reset button is blue."), null, T("A design detail, not an important test.")],
+      [T("The e-mail arrives in under one millisecond."), null, T("Unrealistic, and not what matters to members.")],
+      [T("The reset page works in Internet Explorer 6."), null, T("An obsolete browser nobody should support.")],
     ];
-    const CHECKS = [...CASES, ...MISSING].filter(c => c[1]).map(c => ({ key: c[1], label: (c[1].startsWith("drop") ? "Drop: " : "Add: ") + c[0] }));
+    const CHECKS = [...CASES, ...MISSING].filter(c => c[1]).map(c => ({ key: c[1], label: T(c[1].startsWith("drop") ? "Drop: {0}" : "Add: {0}", c[0]) }));
     const checksEl = document.getElementById("checks");
     const msg = document.getElementById("msg");
     renderChecks(checksEl, ID, CHECKS);
@@ -88,13 +90,13 @@
         if (!el.querySelector("input").checked) return;
         why.hidden = false;
         if (c[1]) { el.classList.add("right"); why.textContent = "✓ " + c[2]; Progress.mark(ID, c[1]); right++; }
-        else { el.classList.add("wrong"); why.textContent = isMissing ? c[2] : "This case is worth keeping."; wrong++; }
+        else { el.classList.add("wrong"); why.textContent = isMissing ? c[2] : T("This case is worth keeping."); wrong++; }
       });
       judge(CASES, "c", false);
       judge(MISSING, "m", true);
       renderChecks(checksEl, ID, CHECKS);
       const total = Progress.found(ID).size;
-      showMsg(msg, total === 6 && !wrong ? "A clean, complete review!" : `${right} good decisions, ${wrong} to reconsider. ${total} of 6 found.`, wrong ? "info" : "ok");
+      showMsg(msg, total === 6 && !wrong ? "A clean, complete review!" : T("{0} good decisions, {1} to reconsider. {2} of 6 found.", right, wrong, total), wrong ? "info" : "ok");
     });
   </script>
 </body>

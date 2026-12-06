@@ -14,7 +14,7 @@
     <p class="lede">Scenarios are stories about how people really use a product. Practise inventing them under time pressure.</p>
 
     <div class="spec">
-      <p><strong>Your task:</strong> in <strong>20 minutes</strong>, write a short story (at least 80 words, in English) that
+      <p><strong>Your task:</strong> in <strong>20 minutes</strong>, write a short story (at least 80 words) that
         makes sense and uses all four terms below. It should read like something that could happen on a real project.</p>
       <p>Your terms: <span id="terms"></span></p>
       <p class="hint">The page checks the length and that each term appears. Whether the story makes sense is up to you, or
@@ -42,6 +42,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/07-scenario.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "scenario";
@@ -60,12 +62,12 @@
     const words = t => (t.trim().match(/\S+/g) || []).length;
     function pickTerms() {
       terms = [...POOL].sort(() => Math.random() - .5).slice(0, 4);
-      document.getElementById("terms").innerHTML = terms.map(t => `<code>${escapeHtml(t)}</code>`).join(" · ");
+      document.getElementById("terms").innerHTML = terms.map(t => `<code>${escapeHtml(T(t))}</code>`).join(" · ");
     }
     function showSaved() {
       const s = Store.read("scenario-story", null);
       document.getElementById("saved").hidden = !s;
-      if (s) document.getElementById("saved-text").textContent = `Terms: ${s.terms.join(", ")}\n\n${s.text}`;
+      if (s) document.getElementById("saved-text").textContent = T("Terms: {0}", s.terms.map(t => T(t)).join(", ")) + "\n\n" + s.text;
     }
     function stop(text, kind) {
       clearInterval(timer); timer = null;
@@ -78,7 +80,7 @@
     showSaved();
 
     document.getElementById("new-terms").onclick = () => { if (!timer) pickTerms(); };
-    story.addEventListener("input", () => document.getElementById("count").textContent = `${words(story.value)} words`);
+    story.addEventListener("input", () => document.getElementById("count").textContent = T("{0} words", words(story.value)));
 
     startBtn.onclick = () => {
       endsAt = Date.now() + 20 * 60000;
@@ -89,20 +91,20 @@
         const left = Math.max(0, endsAt - Date.now());
         document.getElementById("timer").textContent =
           `${String(Math.floor(left / 60000)).padStart(2, "0")}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
-        if (!left) stop("Time is up. Start again with new terms when you are ready.", "bad");
+        if (!left) stop(T("Time is up. Start again with new terms when you are ready."), "bad");
       }, 250);
     };
 
     submitBtn.onclick = () => {
       const text = story.value;
-      const missing = terms.filter(t => !text.toLowerCase().includes(t.toLowerCase()));
-      if (missing.length) return showMsg(msg, `Still missing: ${missing.join(", ")}.`, "bad");
-      if (words(text) < 80) return showMsg(msg, `Only ${words(text)} words. Aim for at least 80.`, "bad");
+      const missing = terms.map(t => T(t)).filter(t => !text.toLowerCase().includes(t.toLowerCase()));
+      if (missing.length) return showMsg(msg, T("Still missing: {0}.", missing.join(", ")), "bad");
+      if (words(text) < 80) return showMsg(msg, T("Only {0} words. Aim for at least 80.", words(text)), "bad");
       Progress.mark(ID, "done");
       Store.write("scenario-story", { terms, text });
       renderChecks(checksEl, ID, CHECKS);
       showSaved();
-      stop("Story accepted! Read it to a colleague: does it describe something that could really happen?", "ok");
+      stop(T("Story accepted! Read it to a colleague: does it describe something that could really happen?"), "ok");
     };
   </script>
 </body>

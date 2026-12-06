@@ -45,6 +45,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/04-test-data.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "test-data";
@@ -53,21 +55,21 @@
 
     // Returns null when valid, otherwise the first rule that fails.
     function validate(code) {
-      if (!/^\d{13}$/.test(code)) return "A code has exactly 13 digits and nothing else.";
+      if (!/^\d{13}$/.test(code)) return T("A code has exactly 13 digits and nothing else.");
       const d = [...code].map(Number);
-      if (!CENTURY[d[0]]) return "The first digit must be between 1 and 9.";
+      if (!CENTURY[d[0]]) return T("The first digit must be between 1 and 9.");
       const yy = d[1] * 10 + d[2], mm = d[3] * 10 + d[4], dd = d[5] * 10 + d[6];
       const today = new Date();
       const dateOk = CENTURY[d[0]].some(c => {
         const birth = new Date(c + yy, mm - 1, dd);
         return mm >= 1 && mm <= 12 && birth.getMonth() === mm - 1 && birth.getDate() === dd && birth <= today;
       });
-      if (!dateOk) return "The date of birth doesn't exist or is in the future.";
+      if (!dateOk) return T("The date of birth doesn't exist or is in the future.");
       const county = d[7] * 10 + d[8];
-      if (county < 1 || county > 52) return "The county code must be between 01 and 52.";
-      if (d[9] * 100 + d[10] * 10 + d[11] === 0) return "The sequence number must be between 001 and 999.";
+      if (county < 1 || county > 52) return T("The county code must be between 01 and 52.");
+      if (d[9] * 100 + d[10] * 10 + d[11] === 0) return T("The sequence number must be between 001 and 999.");
       const rest = WEIGHTS.reduce((s, w, i) => s + w * d[i], 0) % 11;
-      if ((rest === 10 ? 1 : rest) !== d[12]) return "The check digit doesn't match the other 12 digits.";
+      if ((rest === 10 ? 1 : rest) !== d[12]) return T("The check digit doesn't match the other 12 digits.");
       return null;
     }
 
@@ -93,7 +95,7 @@
       Store.write("cnp-codes", codes);
       Progress.mark(ID, String(codes.length - 1));
       draw();
-      showMsg(msg, codes.length === 5 ? "Five valid codes. Challenge complete!" : `Valid code! ${5 - codes.length} to go.`, "ok");
+      showMsg(msg, codes.length === 5 ? "Five valid codes. Challenge complete!" : T("Valid code! {0} to go.", 5 - codes.length), "ok");
       document.getElementById("cnp").value = "";
     });
   </script>

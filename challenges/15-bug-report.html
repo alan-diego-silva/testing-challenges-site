@@ -58,28 +58,30 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/15-bug-report.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "report";
     const $ = id => document.getElementById(id).value;
     const CHECKS = [
       { key: "title", label: "Specific, concise title",
-        test: r => r.title.length >= 15 && r.title.length <= 100 && /language|idioma|portugu/i.test(r.title) && /sav|revert|reset|lost|english|reload|apostroph|persist/i.test(r.title),
+        test: r => r.title.length >= 15 && r.title.length <= 100 && /language|idioma|portugu|langue|sprache|língua|lingua/i.test(r.title) && /sav|revert|reset|lost|english|reload|apostroph|persist|enregistr|réinitialis|revient|perd|anglais|recharg|apostrophe|speicher|zurück|verlor|englisch|neu ?lad|apostroph|guard|vuelve|perd|inglés|recarg|apóstrofo|salv|volta|perde|inglês|recarreg/i.test(r.title),
         tip: "Title: say what goes wrong and where, in under 100 characters (e.g. what happens to the language, and when)." },
       { key: "env", label: "Environment with versions",
         test: r => /chrome\s*1\d\d/i.test(r.env) && /2\.4\.1/.test(r.env),
         tip: "Environment: include the browser with its version and the app version." },
       { key: "steps", label: "Numbered steps from a known starting point",
-        test: r => r.steps.split("\n").filter(l => /^\s*(\d+[.)]|-|\*)\s+\S/.test(l)).length >= 3 && /log(ged)?\s*in|test-user-07|account/i.test(r.steps),
+        test: r => r.steps.split("\n").filter(l => /^\s*(\d+[.)]|-|\*)\s+\S/.test(l)).length >= 3 && /log(ged)?\s*in|test-user-07|account|connect|compte|anmeld|konto|inici|sesi|cuenta|entr|login|conta/i.test(r.steps),
         tip: "Steps: at least three numbered steps, starting from who is logged in." },
       { key: "trigger", label: "Names the condition that triggers the bug",
-        test: r => /apostroph|o'neill|o’neill/i.test(r.steps + " " + r.title + " " + r.actual),
+        test: r => /apostroph|apóstrofo|apostrof|o'neill|o’neill/i.test(r.steps + " " + r.title + " " + r.actual),
         tip: "Trigger: what makes this bug happen for some users and not others? Your notes tell you." },
       { key: "results", label: "Separate expected and actual results",
         test: r => r.expected.trim().length > 10 && r.actual.trim().length > 10 && r.expected.trim().toLowerCase() !== r.actual.trim().toLowerCase(),
         tip: "Results: describe what should happen and what actually happens, separately." },
       { key: "evidence", label: "Technical evidence included",
-        test: r => /500|put\s*\/api\/preferences|console|server error/i.test(r.actual + " " + r.steps),
+        test: r => /500|put\s*\/api\/preferences|console|konsole|consola|server error|serverfehler|erreur serveur|error del servidor|erro do servidor/i.test(r.actual + " " + r.steps),
         tip: "Evidence: you saw something in the console. Developers will want it." },
     ];
     const checksEl = document.getElementById("checks");
@@ -93,7 +95,7 @@
       renderChecks(checksEl, ID, CHECKS);
       const fb = document.getElementById("feedback");
       fb.hidden = false;
-      fb.innerHTML = results.map(x => x.ok ? `<li style="color:var(--ok)">✓ ${x.c.label}</li>` : `<li>${escapeHtml(x.c.tip)}</li>`).join("");
+      fb.innerHTML = results.map(x => x.ok ? `<li style="color:var(--ok)">✓ ${escapeHtml(T(x.c.label))}</li>` : `<li>${escapeHtml(T(x.c.tip))}</li>`).join("");
       Store.write("report-draft", r);
     });
     const draft = Store.read("report-draft", null);

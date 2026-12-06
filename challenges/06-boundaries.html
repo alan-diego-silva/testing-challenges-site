@@ -48,6 +48,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/06-boundaries.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "boundaries";
@@ -118,7 +120,7 @@
         const check = CHECKS.find(c => c.key === result.boundary);
         const fresh = Progress.mark(ID, result.boundary);
         renderChecks(checksEl, ID, CHECKS);
-        return showMsg(msg, fresh ? `Rejected. New boundary found: ${check.label}.` : `Rejected. You already found "${check.label}".`, fresh ? "ok" : "info");
+        return showMsg(msg, fresh ? T("Rejected. New boundary found: {0}.", T(check.label)) : T("Rejected. You already found \"{0}\".", T(check.label)), fresh ? "ok" : "info");
       }
       showMsg(msg, "Rejected, but that value isn't right on an edge. Get closer to the limit.", "bad");
     });

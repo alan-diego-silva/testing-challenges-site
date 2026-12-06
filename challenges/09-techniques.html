@@ -38,36 +38,48 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/09-techniques.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "techniques";
     const CLUES = [
-      ["Splitting the possible inputs into groups that the system should treat the same way, then testing one value per group.", ["equivalence partitioning", "equivalence class partitioning"]],
-      ["Testing the values right at, just below and just above the limits of a valid range.", ["boundary value analysis", "boundary value testing", "boundary testing"]],
-      ["Listing combinations of conditions and the action each combination should trigger, then testing each column.", ["decision table testing"]],
-      ["Covering every possible pair of parameter values at least once, without testing all combinations.", ["pairwise testing", "all pairs testing"]],
-      ["Checking how a system moves between its states, including transitions that should not be allowed.", ["state transition testing"]],
-      ["Learning about the product, designing tests and running them at the same time, guided by what you discover.", ["exploratory testing"]],
-      ["Re-running existing tests after a change to make sure nothing that used to work is now broken.", ["regression testing"]],
-      ["A quick, broad check that a new build works well enough to be worth testing in depth.", ["smoke testing", "build verification testing"]],
-      ["A narrow, quick check that one specific fix or area works after a change.", ["sanity testing"]],
-      ["Feeding large amounts of random or malformed input to a program to make it crash.", ["fuzz testing", "fuzzing"]],
-      ["Testing done by or for the customer to decide whether the product meets their needs and can be released.", ["acceptance testing", "user acceptance testing"]],
-      ["Using experience of where mistakes usually happen to aim tests at the most likely defects.", ["error guessing"]],
+      [T("Splitting the possible inputs into groups that the system should treat the same way, then testing one value per group."), ["equivalence partitioning", "equivalence class partitioning"]],
+      [T("Testing the values right at, just below and just above the limits of a valid range."), ["boundary value analysis", "boundary value testing", "boundary testing"]],
+      [T("Listing combinations of conditions and the action each combination should trigger, then testing each column."), ["decision table testing"]],
+      [T("Covering every possible pair of parameter values at least once, without testing all combinations."), ["pairwise testing", "all pairs testing"]],
+      [T("Checking how a system moves between its states, including transitions that should not be allowed."), ["state transition testing"]],
+      [T("Learning about the product, designing tests and running them at the same time, guided by what you discover."), ["exploratory testing"]],
+      [T("Re-running existing tests after a change to make sure nothing that used to work is now broken."), ["regression testing"]],
+      [T("A quick, broad check that a new build works well enough to be worth testing in depth."), ["smoke testing", "build verification testing"]],
+      [T("A narrow, quick check that one specific fix or area works after a change."), ["sanity testing"]],
+      [T("Feeding large amounts of random or malformed input to a program to make it crash."), ["fuzz testing", "fuzzing"]],
+      [T("Testing done by or for the customer to decide whether the product meets their needs and can be released."), ["acceptance testing", "user acceptance testing"]],
+      [T("Using experience of where mistakes usually happen to aim tests at the most likely defects."), ["error guessing"]],
     ];
-    const norm = s => s.toLowerCase().replace(/[\s\-]/g, "");
-    const CHECKS = CLUES.map((c, i) => ({ key: String(i), label: c[1][0].replace(/\b\w/g, l => l.toUpperCase()) }));
+    // Technique names in each language, same order as CLUES. English answers are always accepted too.
+    const LOCAL = {
+      fr: [["partition d'équivalence", "partitionnement en classes d'équivalence"], ["analyse des valeurs limites", "test des valeurs limites"], ["test par table de décision", "table de décision"], ["test par paires", "test pairwise"], ["test de transition d'état", "test des transitions d'état"], ["test exploratoire"], ["test de régression"], ["smoke test", "test de fumée"], ["test de bon sens", "sanity test", "test de santé"], ["fuzzing", "test à données aléatoires", "fuzz testing"], ["test d'acceptation", "test de recette", "recette"], ["estimation d'erreur", "error guessing", "devinette d'erreur"]],
+      de: [["Äquivalenzklassenbildung", "Äquivalenzklassentest", "Äquivalenzpartitionierung"], ["Grenzwertanalyse", "Grenzwerttest"], ["Entscheidungstabellentest", "Entscheidungstabellen"], ["paarweises Testen", "Pairwise-Testing", "All-Pairs-Testing"], ["Zustandsübergangstest", "zustandsbasiertes Testen"], ["exploratives Testen", "explorativer Test"], ["Regressionstest", "Regressionstesten"], ["Smoke-Test", "Rauchtest"], ["Sanity-Test", "Plausibilitätstest"], ["Fuzzing", "Fuzz-Testing"], ["Abnahmetest", "Akzeptanztest"], ["intuitive Testfallermittlung", "Error Guessing", "Fehlererwartung"]],
+      es: [["partición de equivalencia", "partición en clases de equivalencia"], ["análisis de valores límite", "prueba de valores límite"], ["prueba de tabla de decisión", "tabla de decisión"], ["prueba por pares", "pruebas pairwise"], ["prueba de transición de estados", "transición de estados"], ["prueba exploratoria", "pruebas exploratorias"], ["prueba de regresión", "pruebas de regresión"], ["prueba de humo", "smoke test"], ["prueba de cordura", "sanity test"], ["fuzzing", "pruebas de fuzzing"], ["prueba de aceptación", "pruebas de aceptación"], ["predicción de errores", "conjetura de errores", "error guessing"]],
+      pt: [["particionamento de equivalência", "partição de equivalência", "classes de equivalência"], ["análise de valor limite", "teste de valor limite"], ["teste de tabela de decisão", "tabela de decisão"], ["teste em pares", "teste pairwise", "teste par a par"], ["teste de transição de estado", "teste de transição de estados"], ["teste exploratório"], ["teste de regressão"], ["smoke test", "teste de fumaça", "teste de fumo"], ["teste de sanidade", "sanity test"], ["fuzzing", "fuzz testing", "teste de fuzzing"], ["teste de aceitação", "teste de aceite"], ["suposição de erro", "adivinhação de erros", "error guessing"]],
+    };
+    const local = LOCAL[LANG] || [];
+    const ANSWERS = CLUES.map(([, en], i) => [...(local[i] || []), ...en]);
+    const norm = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[\s\-'’]/g, "");
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const CHECKS = ANSWERS.map((a, i) => ({ key: String(i), label: cap(a[0]) }));
 
-    document.getElementById("clues").innerHTML = CLUES.map(([clue, answers], i) => `
+    document.getElementById("clues").innerHTML = CLUES.map(([clue], i) => `
       <div class="clue"><span class="n">${i + 1}</span>
-        <div><label for="a${i}" style="font-weight:400;margin:0 0 6px">${clue} <span class="hint">(${norm(answers[0]).length})</span></label>
+        <div><label for="a${i}" style="font-weight:400;margin:0 0 6px">${clue} <span class="hint">(${norm(ANSWERS[i][0]).length})</span></label>
         <input id="a${i}" type="text" spellcheck="false"></div></div>`).join("");
 
     const checksEl = document.getElementById("checks");
     const msg = document.getElementById("msg");
     function fill() {
       const found = Progress.found(ID);
-      CLUES.forEach(([, answers], i) => {
+      ANSWERS.forEach((answers, i) => {
         const input = document.getElementById("a" + i);
         if (found.has(String(i))) { input.value = answers[0]; input.className = "right"; input.readOnly = true; }
         else { input.readOnly = false; input.className = ""; }
@@ -79,7 +91,7 @@
     document.getElementById("quiz").addEventListener("submit", e => {
       e.preventDefault();
       let right = 0, wrong = 0;
-      CLUES.forEach(([, answers], i) => {
+      ANSWERS.forEach((answers, i) => {
         const input = document.getElementById("a" + i);
         if (!input.value.trim() || input.readOnly) return;
         if (answers.map(norm).includes(norm(input.value))) { Progress.mark(ID, String(i)); right++; }
@@ -87,11 +99,11 @@
       });
       draw();
       document.querySelectorAll(".clue input").forEach((el, i) => {
-        if (!el.readOnly && el.value.trim() && !CLUES[i][1].map(norm).includes(norm(el.value))) el.className = "wrong";
+        if (!el.readOnly && el.value.trim() && !ANSWERS[i].map(norm).includes(norm(el.value))) el.className = "wrong";
       });
       const total = Progress.found(ID).size;
       showMsg(msg, total === CLUES.length ? "All twelve! You know your techniques."
-        : `${right} new correct, ${wrong} not quite. ${total} of ${CLUES.length} solved.`, right ? "ok" : "info");
+        : T("{0} new correct, {1} not quite. {2} of {3} solved.", right, wrong, total, CLUES.length), right ? "ok" : "info");
     });
   </script>
 </body>

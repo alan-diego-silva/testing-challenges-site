@@ -45,6 +45,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/03-hidden.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "hidden";
@@ -66,7 +68,7 @@
       if (!hit) return showMsg(msg, "That's not one of the secret codes.", "bad");
       const fresh = Progress.mark(ID, hit.key);
       renderChecks(checksEl, ID, CHECKS);
-      showMsg(msg, fresh ? `Found: ${hit.label.toLowerCase()}.` : "You already found that one.", fresh ? "ok" : "info");
+      showMsg(msg, fresh ? T("Found: {0}.", T(hit.label)) : T("You already found that one."), fresh ? "ok" : "info");
       document.getElementById("code").value = "";
     });
   </script>

@@ -31,21 +31,23 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="js/i18n/common.js"></script>
+  <script src="js/i18n/pages/index.js"></script>
   <script src="js/common.js"></script>
   <script>
     const card = (c, i) => {
       const n = Progress.found(c.id).size;
-      const status = n === 0 ? "Not started" : n >= c.total ? "✓ Completed" : `${n} of ${c.total} found`;
+      const status = n === 0 ? T("Not started") : n >= c.total ? T("✓ Completed") : T("{0} of {1} found", n, c.total);
       return `<a class="card challenge-card" href="challenges/${c.file}">
-        <span class="num">Challenge ${i + 1}</span>
-        <span class="title">${c.title}</span>
-        <span class="skill">${c.skill}</span>
+        <span class="num">${T("Challenge {0}", i + 1)}</span>
+        <span class="title">${T(c.title)}</span>
+        <span class="skill">${T(c.skill)}</span>
         <span class="status">${status}</span></a>`;
     };
     document.getElementById("challenge-grid").innerHTML = CHALLENGES.map(card).filter((_, i) => CHALLENGES[i].track !== "ai").join("");
     document.getElementById("ai-grid").innerHTML = CHALLENGES.map(card).filter((_, i) => CHALLENGES[i].track === "ai").join("");
     document.getElementById("reset-all").onclick = () => {
-      if (confirm("Reset progress for all challenges?")) { Store.clearAll(); location.reload(); }
+      if (confirm(T("Reset progress for all challenges?"))) { Store.clearAll(); location.reload(); }
     };
   </script>
 </body>

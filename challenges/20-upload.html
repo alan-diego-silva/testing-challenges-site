@@ -45,6 +45,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/20-upload.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "upload";
@@ -88,7 +90,7 @@
       preview.hidden = !(isPng(bytes) || isJpeg(bytes));
       if (!preview.hidden) preview.src = URL.createObjectURL(file);
       if (!hits.length) return showMsg(msg, "Photo uploaded. That file follows the rules, so it isn't a finding.", "info");
-      showMsg(msg, fresh.length ? `Accepted, but it shouldn't be: ${fresh.map(k => CHECKS.find(c => c.key === k).label.toLowerCase()).join("; ")}.`
+      showMsg(msg, fresh.length ? T("Accepted, but it shouldn't be: {0}.", fresh.map(k => T(CHECKS.find(c => c.key === k).label)).join("; "))
         : "Accepted, but you already found this kind of file.", fresh.length ? "ok" : "info");
       e.target.value = "";
     });

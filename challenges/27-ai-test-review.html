@@ -47,24 +47,26 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/27-ai-test-review.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "ai-test-review";
     const LINES = [
       ['test("applies the 10% discount at checkout", async ({ page }) => {'],
       ['  await page.goto("/shop");'],
-      ['  await page.click("div:nth-child(3) > div > span");', "selector", "Brittle selector: it depends on the page layout, not on meaning. Use a role, label or test id."],
+      ['  await page.click("div:nth-child(3) > div > span");', "selector", T("Brittle selector: it depends on the page layout, not on meaning. Use a role, label or test id.")],
       ['  await page.fill("#coupon", "SAVE10");'],
       ['  await page.click("text=Apply");'],
-      ['  await page.waitForTimeout(3000);', "wait", "Fixed wait: slow on fast machines, flaky on slow ones. Wait for a specific element or state."],
+      ['  await page.waitForTimeout(3000);', "wait", T("Fixed wait: slow on fast machines, flaky on slow ones. Wait for a specific element or state.")],
       ['  const price = await page.locator(".price").textContent();'],
-      ['  expect(price).toBe(price);', "tautology", "Compares the price with itself, so it can never fail."],
+      ['  expect(price).toBe(price);', "tautology", T("Compares the price with itself, so it can never fail.")],
       ['  try {'],
       ['    await expect(page.locator(".discount")).toHaveText("-€1.05");'],
       ['  } catch (e) {'],
-      ['    console.log("discount not shown");', "swallow", "The try/catch swallows the only real check: a missing discount just prints a log line and the test still passes."],
+      ['    console.log("discount not shown");', "swallow", T("The try/catch swallows the only real check: a missing discount just prints a log line and the test still passes.")],
       ['  }'],
-      ['  expect(page.locator(".total").isVisible).toBeTruthy();', "no-call", "isVisible is never called: the function itself is always truthy, so this checks nothing (and nothing checks the total's value)."],
+      ['  expect(page.locator(".total").isVisible).toBeTruthy();', "no-call", T("isVisible is never called: the function itself is always truthy, so this checks nothing (and nothing checks the total's value).")],
       ['});'],
     ];
     const CHECKS = LINES.filter(l => l[1]).map(l => ({ key: l[1], label: l[2].split(":")[0].split(",")[0] }));
@@ -83,11 +85,11 @@
         btn.classList.add("flaw");
         Progress.mark(ID, key);
         renderChecks(checksEl, ID, CHECKS);
-        explain.innerHTML = `<span style="color:var(--ok)">✓ Line ${+btn.dataset.i + 1}: ${escapeHtml(why)}</span>`;
+        explain.innerHTML = `<span style="color:var(--ok)">✓ ${escapeHtml(T("Line {0}: {1}", +btn.dataset.i + 1, why))}</span>`;
       } else {
         btn.classList.add("clean");
         setTimeout(() => btn.classList.remove("clean"), 1200);
-        explain.textContent = `Line ${+btn.dataset.i + 1} is fine on its own.`;
+        explain.textContent = T("Line {0} is fine on its own.", +btn.dataset.i + 1);
       }
     });
   </script>

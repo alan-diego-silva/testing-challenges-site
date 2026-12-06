@@ -47,6 +47,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/05-dependency-down.js"></script>
   <script src="../js/common.js"></script>
   <script src="../js/tracker.js"></script>
   <script>
@@ -59,7 +61,7 @@
     const msg = document.getElementById("msg");
     const button = document.getElementById("submit");
     renderChecks(checksEl, ID, CHECKS);
-    document.getElementById("tracker-status").textContent = window.Tracker ? "loaded" : "not loaded";
+    document.getElementById("tracker-status").textContent = window.Tracker ? T("loaded") : T("not loaded");
 
     function found(key) {
       Progress.mark(ID, key);
@@ -76,18 +78,18 @@
     document.getElementById("signup").addEventListener("submit", async e => {
       e.preventDefault();
       button.disabled = true;
-      button.textContent = "Creating your account…";
+      button.textContent = T("Creating your account…");
       msg.className = "msg";
       try {
         const user = await register(document.getElementById("first").value, document.getElementById("email").value);
-        showMsg(msg, `Welcome aboard! Your username is ${user.username}.`, "ok");
+        showMsg(msg, T("Welcome aboard! Your username is {0}.", user.username), "ok");
         button.disabled = false;
-        button.textContent = "Join the club";
+        button.textContent = T("Join the club");
       } catch (err) {
         // What the user sees: nothing (missing script) or an endless spinner (endpoint down).
         if (err instanceof ReferenceError || err instanceof TypeError) {
           button.disabled = false;
-          button.textContent = "Join the club";
+          button.textContent = T("Join the club");
           found("script-missing");
         } else {
           found("endpoint-down");

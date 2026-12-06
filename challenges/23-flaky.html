@@ -43,16 +43,18 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/23-flaky.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "flaky";
     const CAUSES = {
-      timing: "A fixed wait that is too short on a slow machine",
-      order: "Depends on another test running first",
-      time: "Date calculated in a different time zone than the app",
-      shared: "Shared test data used by parallel runs",
-      product: "A real bug in the product",
-      network: "The network was down",
+      timing: T("A fixed wait that is too short on a slow machine"),
+      order: T("Depends on another test running first"),
+      time: T("Date calculated in a different time zone than the app"),
+      shared: T("Shared test data used by parallel runs"),
+      product: T("A real bug in the product"),
+      network: T("The network was down"),
     };
     const LOGS = [
       { key: "l1", cause: "shared", title: "Run #812 · Tuesday 10:04 · CI pipeline A",
@@ -68,17 +70,17 @@
         text: "Command: npx playwright test reading-list.spec.ts -g \"adds a book\"\n✗ loginAs(page, 'test-user-07')\n  Error: user 'test-user-07' not found\n\nIn the full suite, test 'creates test users' always runs first.",
         why: "Run alone, the test can't find the user that another test normally creates. Each test should prepare its own data." },
     ];
-    const CHECKS = LOGS.map((l, i) => ({ key: l.key, label: `Failure ${i + 1}: ${CAUSES[l.cause].toLowerCase()}` }));
+    const CHECKS = LOGS.map((l, i) => ({ key: l.key, label: T("Failure {0}: {1}", i + 1, CAUSES[l.cause]) }));
     const checksEl = document.getElementById("checks");
     renderChecks(checksEl, ID, CHECKS);
 
-    const options = `<option value="">Choose the most likely cause…</option>` +
+    const options = `<option value="">${T("Choose the most likely cause…")}</option>` +
       Object.entries(CAUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
     document.getElementById("logs").innerHTML = LOGS.map((l, i) => `
       <div class="log"${i === 0 ? ' style="margin-top:0"' : ""}>
         <h3><span class="tag">FAILED</span> ${l.title}</h3>
         <div class="output">${escapeHtml(l.text)}</div>
-        <label for="c-${l.key}">Most likely cause</label>
+        <label for="c-${l.key}">${T("Most likely cause")}</label>
         <select id="c-${l.key}" data-log="${l.key}">${options}</select>
         <div class="verdict" id="v-${l.key}"></div>
       </div>`).join("");
@@ -90,9 +92,9 @@
       if (e.target.value === l.cause) {
         Progress.mark(ID, l.key);
         renderChecks(checksEl, ID, CHECKS);
-        v.innerHTML = `<span style="color:var(--ok)">✓ ${escapeHtml(l.why)}</span>`;
+        v.innerHTML = `<span style="color:var(--ok)">✓ ${escapeHtml(T(l.why))}</span>`;
       } else {
-        v.innerHTML = `<span style="color:var(--bad)">Not quite. Look at what the log says about when, where and how the test ran.</span>`;
+        v.innerHTML = `<span style="color:var(--bad)">${T("Not quite. Look at what the log says about when, where and how the test ran.")}</span>`;
       }
     });
   </script>

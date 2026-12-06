@@ -46,6 +46,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/16-search.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "search";
@@ -68,8 +70,9 @@
       ["The Guns of August", "Barbara W. Tuchman", "History", 12.5], ["Ariel", "Sylvia Plath", "Poetry", 8],
       ["Kindred", "Octavia E. Butler", "Science fiction", 9], ["Things Fall Apart", "Chinua Achebe", "Fiction", 6.5],
     ].map(([title, author, genre, price]) => ({ title, author, genre, price }));
+    /* i18n-keys: "Fiction" "Poetry" "Science fiction" "History" */
     const genres = [...new Set(BOOKS.map(b => b.genre))].sort();
-    document.getElementById("genre").innerHTML += genres.map(g => `<option>${g}</option>`).join("");
+    document.getElementById("genre").innerHTML += genres.map(g => `<option value="${g}">${T(g)}</option>`).join("");
 
     const checksEl = document.getElementById("checks");
     renderChecks(checksEl, ID, CHECKS);
@@ -101,9 +104,9 @@
 
       const pages = Math.max(1, Math.ceil(list.length / 5));
       page = Math.min(page, pages);
-      $("summary").textContent = list.length ? `${list.length} result${list.length > 1 ? "s" : ""}` : "No books match your search.";
+      $("summary").textContent = list.length ? T(list.length > 1 ? "{0} results" : "{0} result", list.length) : T("No books match your search.");
       $("results").innerHTML = list.slice((page - 1) * 5, page * 5).map(b =>
-        `<tr><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.author)}</td><td>${b.genre}</td><td>€${b.price}</td></tr>`).join("");
+        `<tr><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.author)}</td><td>${T(b.genre)}</td><td>€${b.price}</td></tr>`).join("");
       $("pages").innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) =>
         `<button class="btn small ${i + 1 === page ? "" : "secondary"}" type="button" data-page="${i + 1}">${i + 1}</button>`).join("") : "";
     }

@@ -32,7 +32,7 @@
         at least 17 problems planted in this build; the page notices 12 of them when you trigger them.</p>
     </div>
 
-    <div class="two" style="margin-top:20px">
+    <div class="two" style="margin-top:20px" data-no-i18n>
       <div class="card">
         <h3 style="margin-top:0">Admin: create test users</h3>
         <label for="c-user">Username</label><input id="c-user" type="text" maxlength="20">
@@ -83,6 +83,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/10-bug-hunt.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "bug-hunt";
@@ -101,13 +103,13 @@
       { key: "enter-key", label: "Enter doesn't submit the login" },
     ];
     const EXTRA = [
-      "The admin form shows the password in plain text.",
-      "Typos in the interface: \"Pasword\" and \"Log ni\".",
-      "Keyboard tab order jumps from Username to Language and back to Password.",
-      "\"Remember me\" has no effect at all.",
-      "The language selector sits below the form, so users must fill it in before they can read it.",
+      T("The admin form shows the password in plain text."),
+      T("Typos in the interface: \"Pasword\" and \"Log ni\"."),
+      T("Keyboard tab order jumps from Username to Language and back to Password."),
+      T("\"Remember me\" has no effect at all."),
+      T("The language selector sits below the form, so users must fill it in before they can read it."),
     ];
-    const T = {
+    const APP_TEXT = {
       en: { title: "Garage Help", tagline: "Help is one tap away.", user: "Username", pass: "Pasword", remember: "Remember me", lang: "Language", login: "Log ni" },
       fr: { title: "Garage Help", tagline: "L'aide est à portée de main.", user: "Nom d'utilisateur", pass: "Mot de passe", remember: "Remember me", lang: "Langue", login: "Log ni" },
       it: { title: "Garage Help", tagline: "L'aiuto è a portata di mano.", user: "Nome utente", pass: "Password", remember: "Ricordami", lang: "Lingua", login: "Accedi" },
@@ -120,6 +122,9 @@
     let lastCreated = null;
     let fails = 0;
 
+    // Messages from the app under test stay in English, like the rest of its UI.
+    const appMsg = (el, text, kind) => { el.className = `msg show ${kind}`; el.textContent = text; };
+
     function found(key) {
       if (Progress.mark(ID, key)) renderChecks(checksEl, ID, CHECKS);
     }
@@ -128,8 +133,8 @@
     $("create").onclick = () => {
       const u = { username: $("c-user").value, password: $("c-pass").value, first: $("c-first").value, last: $("c-last").value };
       const msg = $("create-msg");
-      if (!u.username.trim()) return showMsg(msg, "Username is required.", "bad");
-      if (users.some(x => x.username === u.username)) return showMsg(msg, "That username already exists.", "bad");
+      if (!u.username.trim()) return appMsg(msg, "Username is required.", "bad");
+      if (users.some(x => x.username === u.username)) return appMsg(msg, "That username already exists.", "bad");
       if (users.some(x => x.username.toLowerCase() === u.username.toLowerCase())) found("duplicate-case");
       if (u.username !== u.username.trim()) found("spaces");
       if (!u.password) found("empty-password");
@@ -138,7 +143,7 @@
       const remembered = new Set(Store.read("bughunt-names", []));
       remembered.add(u.username.toLowerCase());
       Store.write("bughunt-names", [...remembered]);
-      showMsg(msg, `User "${u.username}" written to the database.`, "ok");
+      appMsg(msg, `User "${u.username}" written to the database.`, "ok");
       ["c-user", "c-pass", "c-first", "c-last"].forEach(id => $(id).value = "");
     };
 
@@ -148,13 +153,13 @@
       if (!user) {
         found("enumeration");
         if (Store.read("bughunt-names", []).includes(name.toLowerCase())) found("reload-loss");
-        return showMsg(msg, "User does not exist.", "bad");
+        return appMsg(msg, "User does not exist.", "bad");
       }
       if (user.password !== pass) {
         if (user.password.length > 8 && user.password.startsWith(pass)) found("long-password");
         fails++;
         if (fails > 5) found("no-lockout");
-        return showMsg(msg, `Wrong password. Attempts left: ${5 - fails}`, "bad");
+        return appMsg(msg, `Wrong password. Attempts left: ${5 - fails}`, "bad");
       }
       fails = 0;
       msg.className = "msg";
@@ -170,7 +175,7 @@
     $("l-pass").addEventListener("paste", e => { e.preventDefault(); found("paste-blocked"); });
 
     $("lang").onchange = e => {
-      const t = T[e.target.value];
+      const t = APP_TEXT[e.target.value];
       $("t-title").textContent = t.title; $("t-tagline").textContent = t.tagline; $("t-user").textContent = t.user;
       $("t-pass").textContent = t.pass; $("t-remember").textContent = t.remember; $("t-lang").textContent = t.lang;
       $("login").textContent = t.login;
@@ -180,9 +185,9 @@
 
     $("submit-report").onclick = () => {
       if ($("report").value.trim().split(/\n+/).filter(l => l.trim()).length < 3)
-        return showMsg($("report-msg"), "Write down at least a few bugs first, one per line.", "bad");
+        return showMsg($("report-msg"), T("Write down at least a few bugs first, one per line."), "bad");
       $("report-msg").className = "msg";
-      $("reveal-list").innerHTML = [...CHECKS.map(c => c.label + "."), ...EXTRA].map(t => `<li>${escapeHtml(t)}</li>`).join("");
+      $("reveal-list").innerHTML = [...CHECKS.map(c => T(c.label) + "."), ...EXTRA].map(t => `<li>${escapeHtml(t)}</li>`).join("");
       $("reveal").hidden = false;
       Store.write("bughunt-report", $("report").value);
     };

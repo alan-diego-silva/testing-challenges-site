@@ -41,6 +41,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/21-questions.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "questions";
@@ -77,12 +79,12 @@
 
     document.getElementById("options").innerHTML = [...OPTIONS].sort(() => Math.random() - .5).map(o =>
       `<label class="option" id="opt-${o.key}"><input type="checkbox" value="${o.key}">
-        <span><span>${escapeHtml(o.text)}</span><span class="why" hidden>${escapeHtml(o.why)}</span></span></label>`).join("");
+        <span><span>${escapeHtml(T(o.text))}</span><span class="why" hidden>${escapeHtml(T(o.why))}</span></span></label>`).join("");
 
     document.getElementById("answers").addEventListener("submit", e => {
       e.preventDefault();
       const picked = [...document.querySelectorAll("#options input:checked")];
-      if (picked.length > 6) return showMsg(msg, `You picked ${picked.length}. The meeting only has time for 6.`, "bad");
+      if (picked.length > 6) return showMsg(msg, T("You picked {0}. The meeting only has time for 6.", picked.length), "bad");
       let right = 0;
       document.querySelectorAll(".option").forEach(el => el.classList.remove("right", "wrong"));
       for (const input of picked) {
@@ -94,7 +96,7 @@
       }
       renderChecks(checksEl, ID, CHECKS);
       showMsg(msg, right === 6 ? "All six! Those questions would save this team a lot of rework."
-        : `${right} of your ${picked.length} questions are strong. Read the explanations and try again.`, right === 6 ? "ok" : "info");
+        : T("{0} of your {1} questions are strong. Read the explanations and try again.", right, picked.length), right === 6 ? "ok" : "info");
     });
   </script>
 </body>

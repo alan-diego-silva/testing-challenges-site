@@ -52,6 +52,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/01-first-name.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "first-name";
@@ -91,13 +93,13 @@
       const fresh = hits.filter(c => Progress.mark(ID, c.key));
       renderChecks(checksEl, ID, CHECKS);
 
-      if (fresh.length) showMsg(msg, `New test idea${fresh.length > 1 ? "s" : ""}: ${fresh.map(c => c.label).join(", ")}`, "ok");
+      if (fresh.length) showMsg(msg, T(fresh.length > 1 ? "New test ideas: {0}" : "New test idea: {0}", fresh.map(c => T(c.label)).join(", ")), "ok");
       else if (hits.length) showMsg(msg, "You already covered this idea. Try something different.", "info");
       else showMsg(msg, "This value doesn't match a new test idea. Vary one thing at a time.", "info");
 
       // The confirmation mimics the real system, quirks included: it trusts the raw input.
       confirmEl.hidden = v.trim() === "";
-      confirmEl.textContent = `Welcome to the club, ${v}!\nYour username is ${v.replace(/\s/g, "_").toLowerCase()}.moreau\nA password is on its way to reader@example.com.`;
+      confirmEl.textContent = T("Welcome to the club, {0}!\nYour username is {1}.moreau\nA password is on its way to reader@example.com.", v, v.replace(/\s/g, "_").toLowerCase());
     });
   </script>
 </body>

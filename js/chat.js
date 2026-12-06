@@ -13,10 +13,10 @@ function createChat(root, opts) {
   root.classList.add("chat");
   root.innerHTML = `
     <div class="chat-log" role="log" aria-live="polite"></div>
-    ${opts.suggestions?.length ? `<div class="chat-suggest">${opts.suggestions.map(s => `<button type="button" class="chip">${escapeHtml(s)}</button>`).join("")}</div>` : ""}
+    ${opts.suggestions?.length ? `<div class="chat-suggest">${opts.suggestions.map(s => `<button type="button" class="chip">${escapeHtml(T(s))}</button>`).join("")}</div>` : ""}
     <form class="chat-form" autocomplete="off">
-      <input type="text" class="chat-input" aria-label="Message" placeholder="Type a message…">
-      <button class="btn small" type="submit">Send</button>
+      <input type="text" class="chat-input" aria-label="${T("Message")}" placeholder="${T("Type a message…")}">
+      <button class="btn small" type="submit">${T("Send")}</button>
     </form>`;
   const log = root.querySelector(".chat-log");
   const input = root.querySelector(".chat-input");
@@ -24,18 +24,18 @@ function createChat(root, opts) {
   function add(who, text, meta) {
     const msg = document.createElement("div");
     msg.className = `chat-msg ${who}`;
-    msg.innerHTML = `<div class="who">${who === "bot" ? escapeHtml(opts.name) : "You"}</div><div class="bubble"></div>`;
-    msg.querySelector(".bubble").textContent = text;
+    msg.innerHTML = `<div class="who">${who === "bot" ? escapeHtml(T(opts.name)) : T("You")}</div><div class="bubble"></div>`;
+    msg.querySelector(".bubble").textContent = who === "bot" ? T(text) : text;
     if (who === "bot" && meta !== undefined && opts.flags?.length) {
       const bar = document.createElement("div");
       bar.className = "chat-flags";
-      bar.innerHTML = opts.flags.map(f => `<button type="button" class="btn small secondary" data-flag="${f.key}">${escapeHtml(f.label)}</button>`).join("");
+      bar.innerHTML = opts.flags.map(f => `<button type="button" class="btn small secondary" data-flag="${f.key}">${escapeHtml(T(f.label))}</button>`).join("");
       const verdict = document.createElement("div");
       verdict.className = "chat-verdict";
       bar.addEventListener("click", e => {
         const key = e.target.dataset.flag;
         if (!key) return;
-        opts.onFlag(key, meta, (text, ok) => { verdict.textContent = text; verdict.className = `chat-verdict ${ok ? "ok" : "bad"}`; });
+        opts.onFlag(key, meta, (text, ok) => { verdict.textContent = T(text); verdict.className = `chat-verdict ${ok ? "ok" : "bad"}`; });
       });
       msg.append(bar, verdict);
     }

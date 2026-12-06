@@ -28,7 +28,7 @@
         describes a <strong>real</strong> localisation bug. Five are true; three are not.</p>
     </div>
 
-    <div class="mock" id="mock" style="margin-top:20px">
+    <div class="mock" id="mock" style="margin-top:20px" data-no-i18n>
       <label for="lang" style="margin-top:0">Language</label>
       <select id="lang"><option value="en">English</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ar">العربية</option></select>
       <h2 id="m-title" style="margin-top:16px"></h2>
@@ -51,6 +51,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/18-translation.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "i18n";
@@ -93,7 +95,7 @@
     show("en");
 
     document.getElementById("options").innerHTML = [...OPTIONS].sort(() => Math.random() - .5).map(o =>
-      `<label class="option" id="opt-${o.key}"><input type="checkbox" value="${o.key}"> <span>${escapeHtml(o.text)}</span></label>`).join("");
+      `<label class="option" id="opt-${o.key}"><input type="checkbox" value="${o.key}"> <span>${escapeHtml(T(o.text))}</span></label>`).join("");
     document.getElementById("answers").addEventListener("submit", e => {
       e.preventDefault();
       let right = 0, wrong = 0;
@@ -104,7 +106,7 @@
         if (o.real) { Progress.mark(ID, o.key); right++; } else wrong++;
       }
       renderChecks(checksEl, ID, CHECKS);
-      showMsg(msg, `${right} correct, ${wrong} not actually a bug. ${Progress.found(ID).size} of 5 identified.`, wrong ? "info" : "ok");
+      showMsg(msg, T("{0} correct, {1} not actually a bug. {2} of 5 identified.", right, wrong, Progress.found(ID).size), wrong ? "info" : "ok");
     });
   </script>
 </body>

@@ -44,6 +44,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/02-html5-bypass.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "html5";
@@ -70,7 +72,7 @@
       const fresh = hits.filter(c => Progress.mark(ID, c.key));
       renderChecks(checksEl, ID, CHECKS);
       showMsg(msg, fresh.length
-        ? `You got past the browser: ${fresh.map(c => c.label.toLowerCase()).join(", ")}.`
+        ? T("You got past the browser: {0}.", fresh.map(c => T(c.label)).join(", "))
         : "Not a whole number, but you already found this kind. Try another.", fresh.length ? "ok" : "info");
     });
   </script>

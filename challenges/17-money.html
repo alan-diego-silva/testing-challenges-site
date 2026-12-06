@@ -50,6 +50,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/17-money.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "money";
@@ -60,6 +62,7 @@
       { key: "negative-qty", label: "Negative quantities are accepted" },
       { key: "vat-before", label: "VAT is charged on the price before the discount" },
     ];
+    /* i18n-keys: "Bookmark" "Postcard" "Tote bag" "Reading lamp" */
     const ITEMS = [["Bookmark", 0.10], ["Postcard", 0.20], ["Tote bag", 12.99], ["Reading lamp", 24.50]];
     const checksEl = document.getElementById("checks");
     renderChecks(checksEl, ID, CHECKS);
@@ -69,7 +72,7 @@
     let coupons = [];
 
     $("items").innerHTML = ITEMS.map(([name, price], i) =>
-      `<tr><td>${name}</td><td>€${price.toFixed(2)}</td><td><input type="number" min="0" value="0" data-i="${i}" aria-label="Quantity of ${name}"></td></tr>`).join("");
+      `<tr><td>${T(name)}</td><td>€${price.toFixed(2)}</td><td><input type="number" min="0" value="0" data-i="${i}" aria-label="${T("Quantity of {0}", T(name))}"></td></tr>`).join("");
 
     // The billing code under test. Its bugs are deliberate.
     function recalc() {
@@ -85,7 +88,7 @@
       $("discount").textContent = discount ? money(-discount) : "–";
       $("vat").textContent = money(vat);
       $("total").textContent = money(total);
-      $("applied").textContent = coupons.length ? "Applied: " + coupons.join(", ") : "";
+      $("applied").textContent = coupons.length ? T("Applied: {0}", coupons.join(", ")) : "";
 
       if (/\.\d{3,}/.test(String(subtotal))) found("float");
       if (discount > 0 && subtotal > 0) found("vat-before");
@@ -96,7 +99,7 @@
     $("coupon-form").addEventListener("submit", e => {
       e.preventDefault();
       const code = $("coupon").value.trim().toUpperCase();
-      if (!["SAVE10", "FIVEOFF"].includes(code)) { $("applied").textContent = "Unknown coupon."; return; }
+      if (!["SAVE10", "FIVEOFF"].includes(code)) { $("applied").textContent = T("Unknown coupon."); return; }
       if (coupons.filter(c => c === code).length === 1 && code === "SAVE10") found("stack");
       coupons.push(code);
       $("coupon").value = "";

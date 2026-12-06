@@ -78,9 +78,11 @@ code, kbd { background: var(--code-bg); border-radius: 4px; padding: .1em .35em;
 .brand { font-weight: 700; text-decoration: none; color: var(--text); font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
 .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; font-size: .8rem; }
 .site-nav { display: flex; gap: 14px; margin-left: auto; align-items: center; }
-.site-nav a { text-decoration: none; color: var(--muted); }
+.site-nav a { text-decoration: none; color: var(--muted); white-space: nowrap; }
 .site-nav a:hover, .site-nav a[aria-current="page"] { color: var(--text); }
-.theme-toggle { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: .85rem; }
+.lang-select { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: .85rem; cursor: pointer; }
+.lang-select option { color: #000; }
+.theme-toggle { white-space: nowrap; background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: .85rem; }
 
 main { padding: 32px 0 64px; }
 h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 8px; }
@@ -92,6 +94,7 @@ h3 { font-size: 1.05rem; margin: 20px 0 6px; }
 /* cards */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
 .card + .card { margin-top: 16px; }
+.grid > .card + .card { margin-top: 0; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 .challenge-card { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; transition: border-color .15s; }
 .challenge-card:hover { border-color: var(--accent); }

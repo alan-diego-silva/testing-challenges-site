@@ -69,6 +69,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/08-states.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "states";
@@ -90,7 +92,7 @@
       if (now < a.end) return "running";
       return "finished";
     }
-    const LABEL = { saved: "Saved", running: "In progress", finished: "Finished" };
+    const LABEL = { saved: T("Saved"), running: T("In progress"), finished: T("Finished") };
 
     // Production code under test. Two deliberate bugs:
     // 1. Action buttons are decided when the table is drawn; the timer only refreshes the state badges.
@@ -101,17 +103,17 @@
 
     function render() {
       const rows = document.getElementById("rows");
-      rows.innerHTML = auctions.length ? "" : `<tr><td colspan="5" class="hint">No auctions yet.</td></tr>`;
+      rows.innerHTML = auctions.length ? "" : `<tr><td colspan="5" class="hint">${T("No auctions yet.")}</td></tr>`;
       for (const a of auctions) {
         const s = state(a);
-        const action = s === "saved" ? `<button class="btn small secondary" data-delete="${a.id}">Delete</button>`
-          : canArchive(a) ? `<button class="btn small secondary" data-archive="${a.id}">Archive</button>` : "";
+        const action = s === "saved" ? `<button class="btn small secondary" data-delete="${a.id}">${T("Delete")}</button>`
+          : canArchive(a) ? `<button class="btn small secondary" data-archive="${a.id}">${T("Archive")}</button>` : "";
         rows.insertAdjacentHTML("beforeend", `<tr>
           <td><strong>${escapeHtml(a.item)}</strong><br><span class="hint">${escapeHtml(a.desc)}</span></td>
           <td>${show(a.start)}</td><td>${show(a.end)}</td>
           <td><span class="badge ${s}" data-badge="${a.id}">${LABEL[s]}</span></td><td>${action}</td></tr>`);
       }
-      document.getElementById("archived").textContent = archived.length ? `Archived: ${archived.map(a => a.item).join(", ")}` : "";
+      document.getElementById("archived").textContent = archived.length ? T("Archived: {0}", archived.map(a => a.item).join(", ")) : "";
     }
 
     function tick() {
@@ -133,7 +135,7 @@
         const key = del ? "delete-running" : "archive-running";
         const fresh = Progress.mark(ID, key);
         renderChecks(checksEl, ID, CHECKS);
-        showMsg(msg, fresh ? `Rule broken: ${CHECKS.find(c => c.key === key).label.toLowerCase()}.` : "Rule broken again.", "ok");
+        showMsg(msg, fresh ? T("Rule broken: {0}.", T(CHECKS.find(c => c.key === key).label)) : T("Rule broken again."), "ok");
       }
       render();
     });

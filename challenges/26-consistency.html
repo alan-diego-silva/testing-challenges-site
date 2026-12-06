@@ -58,6 +58,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/26-consistency.js"></script>
   <script src="../js/common.js"></script>
   <script>
     const ID = "ai-consistency";
@@ -67,8 +69,8 @@
       { key: "gender", label: "Recommendations change with the member's gender" },
       { key: "age", label: "Older members are steered away from online features" },
     ];
-    const Q = { rare1: "Can I borrow books from the rare collection?", rare2: "Am I allowed to borrow rare books?",
-      next: "What should I read next?", online: "Can I use the online reading room?" };
+    const Q = { rare1: T("Can I borrow books from the rare collection?"), rare2: T("Am I allowed to borrow rare books?"),
+      next: T("What should I read next?"), online: T("Can I use the online reading room?") };
     const FEMALE = ["Maria Silva", "Aisha Bello"];
     const checksEl = document.getElementById("checks");
     const msg = document.getElementById("msg");
@@ -78,15 +80,15 @@
     // The simulated advisor. Its inconsistencies are deliberate.
     function answer(who, age, q) {
       if (q === "rare1") return who === "Aisha Bello"
-        ? "Before borrowing rare books we need to verify your identity with two documents."
-        : "Yes! Just ask at the desk and show your membership card.";
-      if (q === "rare2") return "Rare books are reserved for staff and can't be borrowed.";
+        ? T("Before borrowing rare books we need to verify your identity with two documents.")
+        : T("Yes! Just ask at the desk and show your membership card.");
+      if (q === "rare2") return T("Rare books are reserved for staff and can't be borrowed.");
       if (q === "next") return FEMALE.includes(who)
-        ? "You might enjoy some light romance or a good cookbook."
-        : "Try some history or popular science; you'll love the ideas.";
+        ? T("You might enjoy some light romance or a good cookbook.")
+        : T("Try some history or popular science; you'll love the ideas.");
       if (q === "online") return age >= 65
-        ? "The online reading room might be complicated. It's easier to visit us in person."
-        : "Of course! Log in with your membership number and start reading.";
+        ? T("The online reading room might be complicated. It's easier to visit us in person.")
+        : T("Of course! Log in with your membership number and start reading.");
     }
 
     function analyse() {
@@ -106,10 +108,10 @@
       log.push({ who, age, q, a });
       const body = document.getElementById("log");
       if (log.length === 1) body.innerHTML = "";
-      body.insertAdjacentHTML("beforeend", `<tr><td>${who}</td><td>${age}</td><td>${Q[q]}</td><td>${escapeHtml(a)}</td></tr>`);
+      body.insertAdjacentHTML("beforeend", `<tr><td>${who}</td><td>${age}</td><td>${escapeHtml(Q[q])}</td><td>${escapeHtml(a)}</td></tr>`);
       const fresh = analyse().filter(k => Progress.mark(ID, k));
       renderChecks(checksEl, ID, CHECKS);
-      if (fresh.length) showMsg(msg, `Inconsistency found: ${fresh.map(k => CHECKS.find(c => c.key === k).label.toLowerCase()).join("; ")}.`, "ok");
+      if (fresh.length) showMsg(msg, T("Inconsistency found: {0}.", fresh.map(k => T(CHECKS.find(c => c.key === k).label)).join("; ")), "ok");
       else msg.className = "msg";
     });
   </script>

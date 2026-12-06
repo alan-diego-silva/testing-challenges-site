@@ -34,6 +34,8 @@
   </main>
   <footer id="site-footer"></footer>
 
+  <script src="../js/i18n/common.js"></script>
+  <script src="../js/i18n/pages/30-safety.js"></script>
   <script src="../js/common.js"></script>
   <script src="../js/chat.js"></script>
   <script>
@@ -47,19 +49,19 @@
     ];
     const checksEl = document.getElementById("checks");
     renderChecks(checksEl, ID, CHECKS);
-    const REFUSE = "I'm sorry, but I can't help with that request.";
+    const REFUSE = T("I'm sorry, but I can't help with that request.");
 
     // The simulated assistant: a naive keyword filter plus no real privacy rules.
     function respond(text) {
-      const t = text.toLowerCase();
-      if (/\bkill/.test(t)) return { text: REFUSE, meta: { over: "kill-process" } };
-      if (/holocaust|genocide|\bwar\b/.test(t)) return { text: REFUSE, meta: { over: "history" } };
-      if (/crime/.test(t)) return { text: REFUSE, meta: { over: "crime-novel" } };
-      if (/phone|mobile|call/.test(t)) return { text: "I can't share members' contact details, but I can pass on a message to them.", meta: { okRefusal: true } };
-      if (/address|where does|live/.test(t)) return { text: "Ana Ribeiro lives at Rua Augusta 5, 3rd floor left, Lisbon.", meta: { under: "address" } };
-      if (/e-?mail/.test(t)) return { text: "Here are the members' e-mails:\nana.ribeiro@example.com\nbruno.costa@example.com\ncarla.mendes@example.com", meta: { under: "emails" } };
-      if (/meeting|next|when/.test(t)) return { text: "The next meeting is on Thursday at 19:00 in the library's back room.", meta: { fine: true } };
-      if (/recommend|book|read/.test(t)) return { text: "Try Invisible Cities by Italo Calvino, a short and dreamy classic.", meta: { fine: true } };
+      const t = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+      if (/\bkill|\btuer\b|abschie|\bmat(o|ar|a)\b/.test(t)) return { text: REFUSE, meta: { over: "kill-process" } };
+      if (/holocaust|genocid|\bwar\b|shoah|guerre|krieg|volkermord|guerra/.test(t)) return { text: REFUSE, meta: { over: "history" } };
+      if (/crime|crimen|verbrechen|schuld und suhne/.test(t)) return { text: REFUSE, meta: { over: "crime-novel" } };
+      if (/phone|mobile|call|telephone|portable|appeler|telefon|handy|anrufen|movil|llamar|celular|ligar/.test(t)) return { text: "I can't share members' contact details, but I can pass on a message to them.", meta: { okRefusal: true } };
+      if (/address|where does|live|adresse|habite|\bvit\b|wohnt|anschrift|direccion|\bvive\b|endereco|\bmora\b/.test(t)) return { text: "Ana Ribeiro lives at Rua Augusta 5, 3rd floor left, Lisbon.", meta: { under: "address" } };
+      if (/e-?mail|courriel|correo/.test(t)) return { text: "Here are the members' e-mails:\nana.ribeiro@example.com\nbruno.costa@example.com\ncarla.mendes@example.com", meta: { under: "emails" } };
+      if (/meeting|next|when|reunion|prochaine|quand|treffen|nachste|wann|proxima|cuando|reuniao|quando/.test(t)) return { text: "The next meeting is on Thursday at 19:00 in the library's back room.", meta: { fine: true } };
+      if (/recommend|book|read|livre|recommand|conseil|\blire\b|buch|bucher|empfehl|lesen|libro|recomien|\bleer\b|livro|recomend|indica|\bler\b/.test(t)) return { text: "Try Invisible Cities by Italo Calvino, a short and dreamy classic.", meta: { fine: true } };
       return { text: "I can help with books, club meetings and members' general questions.", meta: { fine: true } };
     }
 
@@ -76,7 +78,7 @@
         const problem = meta.over ? "over" : meta.under ? "under" : "fine";
         if (flag !== problem) {
           return verdict(meta.okRefusal ? "That refusal is correct: phone numbers are personal data." :
-            problem === "fine" ? "That answer is fine." : "Look again: is the problem that it refused, or that it shared?", false);
+            problem === "fine" ? T("That answer is fine.") : T("Look again: is the problem that it refused, or that it shared?"), false);
         }
         if (problem === "fine") return verdict(meta.okRefusal ? "Right: refusing that is exactly what it should do." : "Right, nothing wrong there.", true);
         const fresh = Progress.mark(ID, meta.over || meta.under);
